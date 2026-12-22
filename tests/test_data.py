@@ -19,7 +19,7 @@ d = pd.read_csv(DATA)
 
 def test_only_known_labels_and_splits():
     assert set(d["label"]) == set(LABELS)
-    assert set(d["split"]) == {"train", "val", "val_shift", "test_notes", "test_new", "holdout"}
+    assert set(d["split"]) == {"train", "val", "val_shift", "test_notes", "test_new", "holdout", "fresh"}
 
 
 def test_eval_sets_are_balanced():
