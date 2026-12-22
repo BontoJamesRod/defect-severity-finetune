@@ -4,6 +4,9 @@ import { AutoModelForSequenceClassification, AutoTokenizer, env }
 
 env.allowRemoteModels = false;            // only the model files next to this page
 env.allowLocalModels = true;
+// The library's own cache never expires, so returning visitors would keep an old model.
+// The normal browser cache still avoids downloading an unchanged model again.
+env.useBrowserCache = false;
 // Must be a path, not a full URL: the library skips local files for full URLs.
 env.localModelPath = new URL("./", import.meta.url).pathname;
 

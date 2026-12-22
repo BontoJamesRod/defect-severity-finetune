@@ -25,6 +25,7 @@ def test_only_known_labels_and_splits():
 def test_eval_sets_are_balanced():
     for split in ["val", "val_shift", "test_notes", "test_new", "holdout"]:
         assert d[d.split == split]["label"].value_counts().tolist() == [15, 15, 15], split
+    assert d[d.split == "fresh"]["label"].value_counts().tolist() == [30, 30, 30]
 
 
 def test_no_duplicate_texts():
@@ -32,8 +33,8 @@ def test_no_duplicate_texts():
 
 
 def test_test_sets_have_no_near_copies_of_training():
-    train = d[d.split == "train"]["text"].str.lower().tolist()
-    for split in ["val_shift", "test_notes", "test_new", "holdout"]:
+    train = d[d.split.isin(["train", "train_v3"])]["text"].str.lower().tolist()
+    for split in ["val_shift", "test_notes", "test_new", "holdout", "fresh"]:
         for t in d[d.split == split]["text"].str.lower():
             best = max(difflib.SequenceMatcher(None, t, x).ratio() for x in train)
             assert best < 0.85, (split, t)
@@ -41,7 +42,7 @@ def test_test_sets_have_no_near_copies_of_training():
 
 def test_new_products_never_appear_in_training():
     new = set(d[d.split == "test_new"]["product"])
-    assert not new & set(d[d.split.isin(["train", "val"])]["product"])
+    assert not new & set(d[d.split.isin(["train", "train_v3", "val"])]["product"])
 
 
 def test_load_split_maps_labels():
@@ -59,7 +60,7 @@ def test_metrics_flags_critical_called_minor():
 
 def test_unseen_products_do_not_overlap_between_sets():
     base = {"garment", "electronics", "packaging", "general"}
-    groups = [set(d[d.split == s]["product"]) - base for s in ["val_shift", "test_new", "holdout"]]
+    groups = [set(d[d.split == s]["product"]) - base for s in ["val_shift", "test_new", "holdout", "fresh"]]
     assert all(groups) and sum(map(len, groups)) == len(set.union(*groups))
 
 
@@ -75,7 +76,8 @@ def test_demo_files_match_the_python_code():
     config = json.loads((docs / "model" / "config.json").read_text(encoding="utf-8"))
     assert [config["id2label"][str(i)] for i in range(3)] == LABELS
     assert f"const LABELS = {json.dumps(LABELS)};" in (docs / "classifier.js").read_text(encoding="utf-8")
-    assert 0.4 <= json.loads((docs / "settings.json").read_text())["review_threshold"] < 1
+    settings = json.loads((docs / "settings.json").read_text())
+    assert 0.4 <= settings["review_threshold"] < 1 and 0 < settings["critical_alarm"] <= 0.5
     for name in ["tokenizer.json", "tokenizer_config.json", "onnx/model_quantized.onnx"]:
         assert (docs / "model" / name).stat().st_size > 0, name
 
