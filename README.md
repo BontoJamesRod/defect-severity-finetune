@@ -10,6 +10,8 @@ This project compares five ways to classify defect descriptions by severity, on 
 
 It grew out of the [QC Inspection Assistant](https://github.com/BontoJamesRod/qc-inspection-assistant), where the 3B LLM sometimes called a major defect "critical".
 
+**[Try the live demo](https://bontojamesrod.github.io/defect-severity-finetune/)** (about 25 MB to download, then it runs in your browser)
+
 ## Results
 
 Full report with every error listed: [`reports/results.md`](reports/results.md). Fine-tuned rows are the mean ± std over 3 seeds. The **holdout** is the fairest column: 45 examples written before the final models were trained, and never used for a decision.
@@ -22,8 +24,8 @@ Full report with every error listed: [`reports/results.md`](reports/results.md).
 | **Fine-tuned MiniLM (full)** | 22.7M (100%) | **0.85 ± 0.04** | **0.90 ± 0.04** | **0.91 ± 0.03** | **78% ± 6%** |
 | Fine-tuned MiniLM (LoRA) | 75k (0.33%) | 0.80 ± 0.01 | 0.80 ± 0.05 | 0.82 ± 0.03 | 76% ± 3% |
 
-- **Full fine-tuning was best on every test set.** It trains on 210 examples in about a minute on a laptop CPU.
-- The 3B LLM, over 100 times larger, missed most critical defects. Mostly it called them "major".
+- **Full fine-tuning had the best macro-F1 on every test set.** It trains on 210 examples in about a minute on a laptop CPU.
+- On the holdout, the 3B LLM, over 100 times larger, missed most critical defects. Mostly it called them "major".
 - **It is not safe to use alone.** On the holdout it misses about 1 in 5 critical defects, and each run called 1 to 3 of the 45 critical test defects "minor".
 
 ## The demo
@@ -34,6 +36,8 @@ On the holdout, the demo model labels 43 of 45 correctly and catches 13 of 15 cr
 
 - **Human check.** Answers below 79% confidence are flagged. That line was set on validation data, so that at most 5% of the unflagged answers are wrong. It doesn't catch everything: "ndl frag in shldr seam" (a needle fragment) is called minor at 81%.
 - **Small without changing the answers.** Weights are stored in 8 bits (91 MB down to 25 MB) but calculated in normal precision. The common shortcut also calculates in 8 bits: it changed 4 of 90 validation labels and gave different confidence scores in Python and the browser. The current version gives the same label and flag in both on all 225 evaluation examples.
+
+The base model is [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache 2.0). The copy in `docs/model` is modified: fine-tuned on this project's data and compressed.
 
 ## The data
 
@@ -52,7 +56,7 @@ Each evaluation set has 15 examples per class. Tests check for duplicates, near-
 
 ## What I learned
 
-- **A validation set has to look like real input.** In version 1, validation used only clean wording. It picked LoRA (0.96 vs 0.95), which then dropped to 0.72 on shorthand. Version 2 adds `val_shift`, and validation now clearly picks full fine-tuning, which is also best on every test set.
+- **A validation set has to look like real input.** In version 1, validation used only clean wording. It picked LoRA (0.96 vs 0.95), which then dropped to 0.72 on shorthand. Version 2 adds `val_shift`, and validation now clearly picks full fine-tuning, which also has the best macro-F1 on every test set.
 - **A good score can be a lucky test set.** Version 1 reported 93–98% of critical defects caught and none called "minor". The fresh holdout showed 78%, with some called "minor". The earlier claim was too strong.
 - **Fine-tuning beats a frozen model.** The same MiniLM with frozen weights reached 0.78–0.79. Letting all its weights adapt added 0.07 to 0.13 macro-F1.
 - **LoRA trains 0.33% of the weights** (75k vs 22.7M). It is meant for fine-tuning large models on small GPUs. On a model this small, full training is cheap, so LoRA's advantage doesn't show.
