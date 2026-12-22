@@ -45,7 +45,7 @@ The base model is [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformer
 
 ## The data
 
-681 defect descriptions, labeled by hand following a written rubric ([`data/rubric.md`](data/rubric.md)). The rubric is based on the severity rules in the QC Inspection Assistant's documents.
+681 made-up defect descriptions, written and labeled with an AI assistant (Claude) following a written rubric ([`data/rubric.md`](data/rubric.md)). The rubric is based on the severity rules in the QC Inspection Assistant's documents.
 
 | Split | Size | What it is for |
 |---|---|---|
@@ -72,7 +72,7 @@ Every evaluation set has the same number of examples per class. Tests check for 
 
 ## Limitations
 
-- **One author wrote and labeled every example**, including the test sets. Real notes would be messier, and some labels are debatable (is peeling non-stick coating major or critical?). A second labeler is the standard check, and it's missing here.
+- **The same AI assistant wrote and labeled every example**, including the test sets. The version 3 training examples were also written after seeing the old model's mistakes on `fresh`. They were checked for near-copies, but the score may still be a little generous. Real notes would be messier, and some labels are debatable (is peeling non-stick coating major or critical?). A second labeler is the standard check, and it's missing here.
 - **Small test sets.** On `fresh`, one critical example is about 3 percentage points. The next new test set may well give a lower score again.
 - **It labels anything**, even text that isn't a defect.
 - **The sampling table covers 281 to 35,000 units.** Other sizes are refused, not guessed.
