@@ -13,7 +13,7 @@ import ollama
 from sentence_transformers import SentenceTransformer
 from sklearn.linear_model import LogisticRegression
 
-from common import BASE_MODEL, LABELS, RUBRIC, load_split
+from common import BASE_MODEL, INVALID, LABELS, RUBRIC, load_split
 
 LLM = "llama3.2:3b"
 
@@ -27,6 +27,12 @@ def few_shot_examples(per_class: int = 3) -> str:
     return "\n\n".join(lines)
 
 
+def parse_label(reply: str) -> int:
+    """First severity word in the reply, or INVALID (always scored as wrong)."""
+    found = re.findall(r"\b(critical|major|minor)\b", reply.lower())
+    return LABELS.index(found[0]) if found else INVALID
+
+
 def prompt_classify(texts: list[str], shots: bool) -> np.ndarray:
     system = ("You classify product defects found during quality inspection as critical, "
               "major or minor, following this rubric exactly.\n\n" + RUBRIC.read_text(encoding="utf-8")
@@ -38,10 +44,7 @@ def prompt_classify(texts: list[str], shots: bool) -> np.ndarray:
         r = ollama.chat(model=LLM, options={"temperature": 0},
                         messages=[{"role": "system", "content": system},
                                   {"role": "user", "content": f"Defect: {t}\nSeverity:"}])
-        found = re.findall(r"critical|major|minor", r.message.content.lower())
-        # If the model answers something else, count it as "minor" (the least safe
-        # guess), so unparseable answers are punished, not hidden.
-        preds.append(LABELS.index(found[0]) if found else LABELS.index("minor"))
+        preds.append(parse_label(r.message.content))
     return np.array(preds)
 
 

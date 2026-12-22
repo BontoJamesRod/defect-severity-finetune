@@ -9,13 +9,19 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "defects.csv"
 RUBRIC = ROOT / "data" / "rubric.md"
 LABELS = ["critical", "major", "minor"]
-TEST_SETS = ["test_notes", "test_new"]
+# Choices (epoch, method, seed, review threshold) use VAL_SETS only.
+# val = clean wording; val_shift = shorthand + unseen products, like real input.
+VAL_SETS = ["val", "val_shift"]
+# test_notes/test_new were already inspected in version 1. holdout was written for
+# version 2, before any version 2 model was trained, and is only reported.
+TEST_SETS = ["test_notes", "test_new", "holdout"]
+INVALID = -1   # an answer that is not one of the three labels: always wrong
 BASE_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 
-def load_split(split: str) -> tuple[list[str], np.ndarray]:
+def load_split(*splits: str) -> tuple[list[str], np.ndarray]:
     d = pd.read_csv(DATA)
-    d = d[d["split"] == split]
+    d = d[d["split"].isin(splits)]
     return d["text"].tolist(), d["label"].map(LABELS.index).to_numpy()
 
 

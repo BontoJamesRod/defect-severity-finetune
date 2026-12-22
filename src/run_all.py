@@ -1,6 +1,6 @@
 """Run every approach on the same data and write reports/results.md.
 
-    python src/run_all.py      (~10 minutes on a laptop CPU + Ollama)
+    python src/run_all.py      (~8 minutes on a laptop CPU + Ollama)
 
 Fine-tuned models run with 3 seeds (different random starts and batch order):
 with 210 training examples one lucky run can mislead, so we report mean ± std.
@@ -11,12 +11,12 @@ from datetime import date
 import numpy as np
 
 from baselines import LLM, frozen_embeddings, prompt_classify
-from common import LABELS, ROOT, TEST_SETS, load_split, metrics
+from common import INVALID, LABELS, ROOT, TEST_SETS, VAL_SETS, load_split, metrics
 from finetune import EPOCHS, predict, train
 
 SEEDS = [0, 1, 2]
 LR = {"full": 5e-5, "lora": 5e-4}
-EVAL_SETS = ["val"] + TEST_SETS
+EVAL_SETS = VAL_SETS + TEST_SETS
 
 
 def main() -> None:
@@ -64,38 +64,43 @@ def fmt(runs: list[dict], key: str, pct: bool = True) -> str:
 
 
 def write_report(results, preds, info, sets, seconds) -> None:
-    best = max(results, key=lambda n: np.mean([r["macro_f1"] for r in results[n]["val"]]))
+    best = max(results, key=lambda n: np.mean([r["macro_f1"] for s in VAL_SETS for r in results[n][s]]))
     lines = ["# Results", "",
              f"Run on {date.today()} on a laptop CPU, {seconds / 60:.0f} minutes. Labels follow "
              "`data/rubric.md`. Fine-tuned rows: mean ± std over 3 seeds. Prompting runs at "
              "temperature 0, so it is run once.", "",
              "Test sets: **notes** = known product types written as inspector shorthand; "
              "**new** = product types not in training (toys, footwear, cookware, furniture, "
-             "cosmetics). 45 examples each, 15 per class.", ""]
+             "cosmetics); **holdout** = both kinds of shift, written for version 2 before "
+             "training. **Val shift** also mixes both, with different products. "
+             "45 examples each, 15 per class.", ""]
     for key, title in [("macro_f1", "Macro-F1 (all three classes equally)"),
                        ("critical_recall", "Critical recall (share of critical defects caught)")]:
-        lines += [f"## {title}", "", "| Approach | Validation | Test: notes | Test: new |",
-                  "|---|---|---|---|"]
+        lines += [f"## {title}", "", "| Approach | Val clean | Val shift | Test: notes | Test: new | Holdout |",
+                  "|---|---|---|---|---|---|"]
         for name, by_set in results.items():
             b = "**" if name == best else ""
             lines.append(f"| {b}{name}{b} | " + " | ".join(
                 fmt(by_set[s], key, pct=key != "macro_f1") for s in EVAL_SETS) + " |")
         lines.append("")
 
-    lines += ["## Critical defects labeled minor (the dangerous mistake), total over both test sets", "",
+    lines += ["## Critical defects labeled minor (the dangerous mistake), total over all test sets", "",
               "| Approach | Count (per run) |", "|---|---|"]
     for name, by_set in results.items():
         per_run = [sum(by_set[s][i]["critical_as_minor"] for s in TEST_SETS)
                    for i in range(len(by_set["val"]))]
         lines.append(f"| {name} | {' / '.join(map(str, per_run))} |")
 
+    bad = {n: sum(int((p == INVALID).sum()) for p in preds[n].values()) for n in results}
+    lines += ["", f"Unreadable LLM answers (scored as wrong): "
+              + ", ".join(f"{n}: {c}" for n, c in bad.items() if n.startswith("Prompting")) + "."]
     lines += ["", "## Trainable parameters", "", "| Approach | Trainable | Total | Best epoch per seed |",
               "|---|---|---|---|"]
     for name, i in info.items():
         lines.append(f"| {name} | {i['trainable']:,} ({i['trainable'] / i['total']:.2%}) | "
                      f"{i['total']:,} | {', '.join(map(str, i['epochs']))} |")
 
-    lines += ["", f"Chosen on validation (highest mean validation macro-F1): **{best}**. "
+    lines += ["", f"Chosen on validation (highest macro-F1 averaged over both validation sets): **{best}**. "
               "The test columns are reported, never used to choose."]
     for name in info:   # both fine-tuned models, seed 0
         tag = " (chosen on validation)" if name == best else ""

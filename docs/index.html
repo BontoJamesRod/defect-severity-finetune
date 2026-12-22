@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defect severity classifier</title>
+<meta name="description" content="Sorts product defect descriptions into critical, major or minor, using a small fine-tuned model that runs in your browser.">
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark;
+    --bg: light-dark(#f6f7f5, #161a19); --panel: light-dark(#fff, #1f2523);
+    --ink: light-dark(#1c2422, #e8ecea); --soft: light-dark(#56615d, #a3aeaa);
+    --line: light-dark(#d5dbd8, #37403d); --accent: light-dark(#0b5d51, #7fd1c1);
+    --on-accent: light-dark(#fff, #10201d);
+    --critical: light-dark(#b3261e, #ff8f86); --major: light-dark(#8a5300, #f0b458);
+    --minor: light-dark(#33691e, #9ccc7a); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+  main { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 .5rem; }
+  h2 { font-size: 1.125rem; margin: 2.5rem 0 .5rem; }
+  p { margin: 0 0 1rem; } .soft { color: var(--soft); }
+  a { color: var(--accent); }
+  label { display: block; font-weight: 600; margin: 1.5rem 0 .4rem; }
+  textarea { width: 100%; min-height: 7rem; padding: .75rem; font: inherit; color: inherit;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+  .row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: .75rem; }
+  button { font: inherit; padding: .55rem 1rem; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: inherit; }
+  button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #results { list-style: none; margin: 1.5rem 0 0; padding: 0; }
+  #results li { background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+    padding: .9rem 1rem; margin-bottom: .75rem; overflow-wrap: anywhere; }
+  .label { font-weight: 700; font-size: 1.125rem; }
+  .critical { color: var(--critical); } .major { color: var(--major); } .minor { color: var(--minor); }
+  .check { font-weight: 600; margin: .35rem 0 0; }
+  .probs { font-size: .9rem; margin: .35rem 0 0; font-variant-numeric: tabular-nums; }
+  ul.plain { padding-left: 1.2rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>How serious is this defect?</h1>
+  <p>Describe a product defect the way an inspector would. A small fine-tuned model sorts it into
+    critical, major or minor. It runs in your browser, so what you type is not sent anywhere.</p>
+
+  <form id="form">
+    <label for="input">Defects, one per line</label>
+    <textarea id="input" maxlength="10000" spellcheck="false">staple inside infant sleeve
+zipper gets stuck halfway
+loose thread 2cm at hem</textarea>
+    <div class="row">
+      <button class="main" id="go" disabled>Classify</button>
+      <button type="button" id="csv" hidden>Download CSV</button>
+      <span id="status" class="soft" role="status">Loading the model (about 25 MB, first visit only)…</span>
+    </div>
+  </form>
+  <ul id="results" aria-label="Results"></ul>
+
+  <h2>What the labels mean</h2>
+  <ul class="plain">
+    <li><span class="critical"><b>Critical</b></span>: could injure someone or breaks a safety rule.</li>
+    <li><span class="major"><b>Major</b></span>: the customer would likely return it, or it can't be used or sold.</li>
+    <li><span class="minor"><b>Minor</b></span>: below standard, but doesn't affect use.</li>
+  </ul>
+
+  <h2>Don't use this for real safety decisions</h2>
+  <p>This is a portfolio demo trained on 210 made-up examples. On 45 new test descriptions it got 43 right,
+    and it missed 2 of the 15 critical ones. It labels anything you type, even if it isn't a defect. A result
+    marked “needs a human check” is one the model is unsure about, but an unmarked result can also be wrong.</p>
+  <p><a href="https://github.com/BontoJamesRod/defect-severity-finetune">Code, data and full results on GitHub</a></p>
+</main>
+
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const MAX_LINES = 200;
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  const say = (text) => { $("status").textContent = text; };
+  let lib, results = [];
+
+  function element(tag, className, text) {      // textContent only: typed text is never run as HTML
+    const e = document.createElement(tag);
+    e.className = className; e.textContent = text;
+    return e;
+  }
+
+  function show(r) {
+    const li = document.createElement("li");
+    li.append(element("div", "", r.text), element("div", `label ${r.label}`, r.label[0].toUpperCase() + r.label.slice(1)));
+    if (r.review) li.append(element("p", "check", r.tooShort
+      ? "Needs a human check: one word is too little to judge." : "Needs a human check: the model is unsure."));
+    li.append(element("p", "probs soft", lib.LABELS.map((l, i) => `${l} ${pct(r.probs[i])}`).join(" · ")));
+    $("results").append(li);
+  }
+
+  $("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const all = $("input").value.split("\n").map((s) => s.trim()).filter(Boolean);
+    const lines = all.slice(0, MAX_LINES);
+    results = []; $("results").replaceChildren(); $("csv").hidden = true;
+    if (!lines.length) { say("Type at least one defect."); $("input").focus(); return; }
+    $("go").disabled = true;
+    try {
+      for (const [i, line] of lines.entries()) {
+        say(`Classifying ${i + 1} of ${lines.length}…`);
+        const r = await lib.classify(line);
+        results.push(r); show(r);
+      }
+      const flagged = results.filter((r) => r.review).length;
+      say(`${results.length} classified, ${flagged} need${flagged === 1 ? "s" : ""} a human check.`
+        + (all.length > MAX_LINES ? ` Only the first ${MAX_LINES} lines were used.` : ""));
+      $("csv").hidden = false;
+    } catch (error) {
+      console.error(error);
+      say("Something went wrong while classifying. Reload the page and try again.");
+    } finally { $("go").disabled = false; }
+  });
+
+  $("csv").addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob(["\ufeff" + lib.toCsv(results)], { type: "text/csv" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: "defect-severity.csv" });
+    a.click(); URL.revokeObjectURL(url);
+  });
+
+  try {
+    lib = await import("./classifier.js");
+    await lib.load();
+    say("Ready."); $("go").disabled = false;
+  } catch (error) {
+    console.error(error);
+    say("The model couldn't be loaded. Check your connection and reload the page.");
+  }
+</script>
+</body>
+</html>

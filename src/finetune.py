@@ -9,7 +9,7 @@ Two ways:
 
 A plain PyTorch training loop, so every step is visible:
     for each epoch: for each batch: forward -> loss -> backward -> optimizer step
-The epoch count is chosen on the validation set (early stopping); the test sets
+The epoch count is chosen on both validation sets (early stopping); the test sets
 are never looked at during training.
 """
 import copy
@@ -19,7 +19,7 @@ import torch
 from peft import LoraConfig, TaskType, get_peft_model
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from common import BASE_MODEL, LABELS, load_split, metrics
+from common import BASE_MODEL, LABELS, VAL_SETS, load_split, metrics
 
 MAX_LEN = 64          # longest description is far below this
 BATCH = 16
@@ -55,7 +55,7 @@ def train(method: str, seed: int, lr: float) -> dict:
     tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL)
     model = build(method, seed)
     texts, y = load_split("train")
-    val_texts, val_y = load_split("val")
+    val_texts, val_y = load_split(*VAL_SETS)
     optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],
                                   lr=lr, weight_decay=0.01)
     rng = np.random.default_rng(seed)

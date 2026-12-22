@@ -12,47 +12,58 @@ It grew out of the [QC Inspection Assistant](https://github.com/BontoJamesRod/qc
 
 ## Results
 
-Full report with every error listed: [`reports/results.md`](reports/results.md). Fine-tuned rows are the mean ± std over 3 seeds.
+Full report with every error listed: [`reports/results.md`](reports/results.md). Fine-tuned rows are the mean ± std over 3 seeds. The **holdout** is the fairest column: 45 examples written before the final models were trained, and never used for a decision.
 
-| Approach | Trainable params | Macro-F1: shorthand notes | Macro-F1: new product types | Critical caught (notes / new) |
-|---|---|---|---|---|
-| Prompting `llama3.2:3b`, zero-shot | 0 | 0.65 | 0.69 | 40% / 33% |
-| Prompting `llama3.2:3b`, few-shot (9 examples) | 0 | 0.78 | 0.77 | 60% / 60% |
-| Frozen MiniLM + logistic regression | 1,155 | 0.78 | 0.79 | 80% / 60% |
-| **Fine-tuned MiniLM (full)** | 22.7M (100%) | **0.87 ± 0.02** | **0.91 ± 0.03** | **93% / 98%** |
-| Fine-tuned MiniLM (LoRA) | 75k (0.33%) | 0.72 ± 0.14 | 0.80 ± 0.04 | 76% / 80% |
+| Approach | Trainable params | Macro-F1: shorthand | Macro-F1: new products | Macro-F1: holdout | Critical caught, holdout |
+|---|---|---|---|---|---|
+| Prompting `llama3.2:3b`, zero-shot | 0 | 0.65 | 0.69 | 0.63 | 27% |
+| Prompting `llama3.2:3b`, few-shot (9 examples) | 0 | 0.78 | 0.77 | 0.71 | 33% |
+| Frozen MiniLM + logistic regression | 1,155 | 0.78 | 0.79 | 0.78 | 67% |
+| **Fine-tuned MiniLM (full)** | 22.7M (100%) | **0.85 ± 0.04** | **0.90 ± 0.04** | **0.91 ± 0.03** | **78% ± 6%** |
+| Fine-tuned MiniLM (LoRA) | 75k (0.33%) | 0.80 ± 0.01 | 0.80 ± 0.05 | 0.82 ± 0.03 | 76% ± 3% |
 
-- **Full fine-tuning was best on both test sets**, and never labeled a critical defect "minor" in any run.
-- It fine-tunes a 22.7M-parameter model on 210 examples in **under a minute on a laptop CPU**.
-- The 3B LLM, which is over 100 times larger, caught only 33–60% of critical defects. Mostly it called them "major".
+- **Full fine-tuning was best on every test set.** It trains on 210 examples in about a minute on a laptop CPU.
+- The 3B LLM, over 100 times larger, missed most critical defects. Mostly it called them "major".
+- **It is not safe to use alone.** On the holdout it misses about 1 in 5 critical defects, and each run called 1 to 3 of the 45 critical test defects "minor".
+
+## The demo
+
+`docs/` is a web page that runs the model **in the visitor's browser**. There is no server, and typed text stays on the device. It takes one defect per line, flags answers that need a human check, and exports a CSV.
+
+On the holdout, the demo model labels 43 of 45 correctly and catches 13 of 15 critical defects. Details: [`reports/demo_model.md`](reports/demo_model.md).
+
+- **Human check.** Answers below 79% confidence are flagged. That line was set on validation data, so that at most 5% of the unflagged answers are wrong. It doesn't catch everything: "ndl frag in shldr seam" (a needle fragment) is called minor at 81%.
+- **Small without changing the answers.** Weights are stored in 8 bits (91 MB down to 25 MB) but calculated in normal precision. The common shortcut also calculates in 8 bits: it changed 4 of 90 validation labels and gave different confidence scores in Python and the browser. The current version gives the same label and flag in both on all 225 evaluation examples.
 
 ## The data
 
-345 defect descriptions, labeled by hand following a written rubric ([`data/rubric.md`](data/rubric.md)). The rubric is based on the severity rules in the QC Inspection Assistant's documents.
+435 defect descriptions, labeled by hand following a written rubric ([`data/rubric.md`](data/rubric.md)). The rubric is based on the severity rules in the QC Inspection Assistant's documents.
 
-| Split | Size | What it tests |
+| Split | Size | What it is for |
 |---|---|---|
 | train | 210 | Garments, electronics, packaging, general goods; plain wording |
-| val | 45 | Same style. Used to pick the training epoch and the model |
-| test_notes | 45 | Same product types, written like real inspector shorthand ("brkn ndl tip in waistbnd") |
-| test_new | 45 | Product types never seen in training: toys, footwear, cookware, furniture, cosmetics |
+| val | 45 | Same clean style. Used for choices |
+| val_shift | 45 | Shorthand and unseen products (pet, jewelry, garden, baby gear). Used for choices |
+| test_notes | 45 | Known products in inspector shorthand ("brkn ndl tip in waistbnd") |
+| test_new | 45 | Toys, footwear, cookware, furniture, cosmetics |
+| holdout | 45 | Shorthand plus instruments, car accessories, holiday decor, bathroom items |
 
-Each evaluation set has 15 examples per class. Tests check that the splits have no duplicates, no near-copies of training text, and no overlap between new and training product types.
+Each evaluation set has 15 examples per class. Tests check for duplicates, near-copies of training text and product overlap.
 
 ## What I learned
 
-- **My validation set didn't predict the test results.** LoRA had the best validation score (0.96 vs 0.95, a difference within noise), so it was the model chosen. On shorthand notes it dropped to 0.72 ± 0.14; in one seed it pushed 9 of 15 critical defects down to "major". Full fine-tuning held up much better. The cause: the validation set uses the same clean wording as training, so it couldn't measure robustness to messy input. **A validation set has to look like the data the model will really see.** I report the choice as made rather than switching after seeing the test results, since switching would turn the test set into a second validation set.
-- **Prompting has a low ceiling at 3B.** Adding 9 examples to the prompt raised macro-F1 from 0.65 to 0.78, but the model still under-called critical defects. A small fine-tuned model beat it on every column.
-- **Fine-tuning beats a frozen model.** The same MiniLM with frozen weights and only a classifier on top reached 0.78–0.79. Letting all its weights adapt added about 0.10 macro-F1, and critical recall rose from 60–80% to 93–98%.
-- **LoRA trains 0.33% of the weights** (75k vs 22.7M). It's the method used for fine-tuning large models on small GPUs. Here it was less stable: the spread across seeds was large, and it needed about 3 times more epochs. On a model this small, full fine-tuning is cheap, so LoRA's advantage doesn't show.
-- **Choose a metric for the costly mistake.** Macro-F1 treats all classes equally, but calling a critical defect "minor" is the error that can hurt someone. So the report also counts critical recall and "critical labeled minor".
-- **The errors lean in the safe direction.** On new product types, the full model sometimes calls a major defect critical (a leaking kettle, a missing heel cap). On shorthand, it sometimes under-calls a major defect ("hole ~3mm" as minor), which is the case to fix next.
+- **A validation set has to look like real input.** In version 1, validation used only clean wording. It picked LoRA (0.96 vs 0.95), which then dropped to 0.72 on shorthand. Version 2 adds `val_shift`, and validation now clearly picks full fine-tuning, which is also best on every test set.
+- **A good score can be a lucky test set.** Version 1 reported 93–98% of critical defects caught and none called "minor". The fresh holdout showed 78%, with some called "minor". The earlier claim was too strong.
+- **Fine-tuning beats a frozen model.** The same MiniLM with frozen weights reached 0.78–0.79. Letting all its weights adapt added 0.07 to 0.13 macro-F1.
+- **LoRA trains 0.33% of the weights** (75k vs 22.7M). It is meant for fine-tuning large models on small GPUs. On a model this small, full training is cheap, so LoRA's advantage doesn't show.
+- **Check the model you ship, not only the one you trained.** Compression changed answers until I compared the exported model with the original.
 
 ## Limitations
 
-- **One person wrote and labeled every example**, including the test sets. Real inspection notes would be messier, and some labels are debatable (is peeling non-stick coating major or critical?). Agreement between two labelers is the standard check, and it's missing here.
-- **Small test sets.** 45 examples per set means one example is about 2 percentage points.
-- **The rubric is based on fictional documents.** A real deployment would use the client's own severity rules.
+- **One author wrote and labeled every example**, including the test sets. Real notes would be messier, and some labels are debatable (is peeling non-stick coating major or critical?). A second labeler is the standard check, and it's missing here.
+- **Small test sets.** One example is about 2 percentage points, and one critical example is about 7.
+- **It labels anything**, even text that isn't a defect.
+- **The rubric is based on fictional documents.** Real use would need the client's own rules.
 
 ## Run it
 
@@ -61,18 +72,21 @@ Requirements: Python 3.12, and [Ollama](https://ollama.com) with `llama3.2:3b` f
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install torch --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements.txt
+pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
 ollama pull llama3.2:3b
 
 python tests/test_data.py      # dataset and metric checks
-python src/run_all.py          # all approaches, about 5 minutes on a CPU -> reports/results.md
+python src/run_all.py          # all approaches, about 8 minutes on a CPU -> reports/results.md
+python src/export_model.py     # train and export the demo model -> docs/model, about 3 minutes
+python -m http.server 8600 --bind 127.0.0.1 --directory docs   # open http://localhost:8600
 ```
 
 | File | What it does |
 |---|---|
-| `data/rubric.md`, `data/defects.csv` | Labeling rules and the 345 labeled examples |
+| `data/rubric.md`, `data/defects.csv` | Labeling rules and the 435 labeled examples |
 | `src/common.py` | Loading splits and metrics (macro-F1, critical recall, critical labeled minor) |
 | `src/baselines.py` | Prompting (zero/few-shot) and frozen embeddings + logistic regression |
 | `src/finetune.py` | Plain PyTorch training loop for full and LoRA fine-tuning, early stopping on validation |
 | `src/run_all.py` | Runs everything with 3 seeds and writes the report |
+| `src/export_model.py` | Trains, compresses and checks the demo model |
+| `docs/` | The demo page, its model and settings |

@@ -3,6 +3,7 @@
     python tests/test_data.py
 """
 import difflib
+import json
 import sys
 from pathlib import Path
 
@@ -10,18 +11,19 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from common import DATA, LABELS, load_split, metrics  # noqa: E402
+from baselines import parse_label  # noqa: E402
+from common import DATA, INVALID, LABELS, load_split, metrics  # noqa: E402
 
 d = pd.read_csv(DATA)
 
 
 def test_only_known_labels_and_splits():
     assert set(d["label"]) == set(LABELS)
-    assert set(d["split"]) == {"train", "val", "test_notes", "test_new"}
+    assert set(d["split"]) == {"train", "val", "val_shift", "test_notes", "test_new", "holdout"}
 
 
 def test_eval_sets_are_balanced():
-    for split in ["val", "test_notes", "test_new"]:
+    for split in ["val", "val_shift", "test_notes", "test_new", "holdout"]:
         assert d[d.split == split]["label"].value_counts().tolist() == [15, 15, 15], split
 
 
@@ -31,7 +33,7 @@ def test_no_duplicate_texts():
 
 def test_test_sets_have_no_near_copies_of_training():
     train = d[d.split == "train"]["text"].str.lower().tolist()
-    for split in ["test_notes", "test_new"]:
+    for split in ["val_shift", "test_notes", "test_new", "holdout"]:
         for t in d[d.split == split]["text"].str.lower():
             best = max(difflib.SequenceMatcher(None, t, x).ratio() for x in train)
             assert best < 0.85, (split, t)
@@ -53,6 +55,29 @@ def test_metrics_flags_critical_called_minor():
     assert m["critical_as_minor"] == 1
     assert m["critical_recall"] == 0.5
     assert m["accuracy"] == 0.75
+
+
+def test_unseen_products_do_not_overlap_between_sets():
+    base = {"garment", "electronics", "packaging", "general"}
+    groups = [set(d[d.split == s]["product"]) - base for s in ["val_shift", "test_new", "holdout"]]
+    assert all(groups) and sum(map(len, groups)) == len(set.union(*groups))
+
+
+def test_unreadable_answer_is_always_wrong():
+    assert parse_label("Severity: Major.") == LABELS.index("major")
+    assert parse_label("I cannot say") == INVALID
+    for true in range(3):
+        assert metrics([true, 0], [INVALID, 0])["accuracy"] == 0.5
+
+
+def test_demo_files_match_the_python_code():
+    docs = DATA.parent.parent / "docs"
+    config = json.loads((docs / "model" / "config.json").read_text(encoding="utf-8"))
+    assert [config["id2label"][str(i)] for i in range(3)] == LABELS
+    assert f"const LABELS = {json.dumps(LABELS)};" in (docs / "classifier.js").read_text(encoding="utf-8")
+    assert 0.4 <= json.loads((docs / "settings.json").read_text())["review_threshold"] < 1
+    for name in ["tokenizer.json", "tokenizer_config.json", "onnx/model_quantized.onnx"]:
+        assert (docs / "model" / name).stat().st_size > 0, name
 
 
 def test_perfect_predictions():
