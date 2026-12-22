@@ -9,11 +9,8 @@
 import re
 
 import numpy as np
-import ollama
-from sentence_transformers import SentenceTransformer
-from sklearn.linear_model import LogisticRegression
 
-from common import BASE_MODEL, INVALID, LABELS, RUBRIC, load_split
+from common import BASE_MODEL, INVALID, LABELS, RUBRIC, TRAIN_SETS, load_split
 
 LLM = "llama3.2:3b"
 
@@ -34,6 +31,7 @@ def parse_label(reply: str) -> int:
 
 
 def prompt_classify(texts: list[str], shots: bool) -> np.ndarray:
+    import ollama   # imported here so the offline tests don't need it
     system = ("You classify product defects found during quality inspection as critical, "
               "major or minor, following this rubric exactly.\n\n" + RUBRIC.read_text(encoding="utf-8")
               + "\n\nAnswer with one word: critical, major or minor.")
@@ -49,8 +47,10 @@ def prompt_classify(texts: list[str], shots: bool) -> np.ndarray:
 
 
 def frozen_embeddings(eval_sets: dict) -> dict:
+    from sentence_transformers import SentenceTransformer
+    from sklearn.linear_model import LogisticRegression
     encoder = SentenceTransformer(BASE_MODEL)
-    texts, y = load_split("train")
+    texts, y = load_split(*TRAIN_SETS)
     clf = LogisticRegression(max_iter=2000).fit(encoder.encode(texts, normalize_embeddings=True), y)
     return {name: clf.predict(encoder.encode(t, normalize_embeddings=True))
             for name, (t, _) in eval_sets.items()}

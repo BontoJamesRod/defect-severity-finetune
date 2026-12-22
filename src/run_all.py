@@ -1,9 +1,9 @@
 """Run every approach on the same data and write reports/results.md.
 
-    python src/run_all.py      (~8 minutes on a laptop CPU + Ollama)
+    python src/run_all.py      (about 15 minutes on a laptop CPU + Ollama)
 
 Fine-tuned models run with 3 seeds (different random starts and batch order):
-with 210 training examples one lucky run can mislead, so we report mean ± std.
+with a few hundred training examples one lucky run can mislead, so we report mean ± std.
 """
 import time
 from datetime import date
@@ -71,13 +71,14 @@ def write_report(results, preds, info, sets, seconds) -> None:
              "temperature 0, so it is run once.", "",
              "Test sets: **notes** = known product types written as inspector shorthand; "
              "**new** = product types not in training (toys, footwear, cookware, furniture, "
-             "cosmetics); **holdout** = both kinds of shift, written for version 2 before "
-             "training. **Val shift** also mixes both, with different products. "
-             "45 examples each, 15 per class.", ""]
+             "cosmetics); **holdout** = both kinds of shift. These three (45 examples each) were "
+             "inspected in earlier versions, so they only show regressions. **Fresh** (90 "
+             "examples, both kinds of shift, other products) was committed before any version 3 "
+             "training: it is the fair number.", ""]
     for key, title in [("macro_f1", "Macro-F1 (all three classes equally)"),
                        ("critical_recall", "Critical recall (share of critical defects caught)")]:
-        lines += [f"## {title}", "", "| Approach | Val clean | Val shift | Test: notes | Test: new | Holdout |",
-                  "|---|---|---|---|---|---|"]
+        lines += [f"## {title}", "", "| Approach | Val clean | Val shift | Test: notes | Test: new | Holdout | Fresh |",
+                  "|---|---|---|---|---|---|---|"]
         for name, by_set in results.items():
             b = "**" if name == best else ""
             lines.append(f"| {b}{name}{b} | " + " | ".join(

@@ -19,11 +19,13 @@ import torch
 from peft import LoraConfig, TaskType, get_peft_model
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from common import BASE_MODEL, LABELS, VAL_SETS, load_split, metrics
+from common import BASE_MODEL, LABELS, TRAIN_SETS, VAL_SETS, load_split, metrics
+from shorthand import shorten
 
 MAX_LEN = 64          # longest description is far below this
 BATCH = 16
 EPOCHS = {"full": 20, "lora": 30}  # LoRA learns slower (few parameters)
+SHORTHAND = False     # random shorthand didn't help on validation, see reports/recipes.md
 PATIENCE = 5          # stop after 5 epochs without a better validation score
 
 
@@ -51,10 +53,10 @@ def predict(model, tokenizer, texts: list[str]) -> np.ndarray:
     return model(**batch).logits.argmax(dim=-1).numpy()
 
 
-def train(method: str, seed: int, lr: float) -> dict:
+def train(method: str, seed: int, lr: float, splits=TRAIN_SETS, shorthand: bool = SHORTHAND) -> dict:
     tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL)
     model = build(method, seed)
-    texts, y = load_split("train")
+    texts, y = load_split(*splits)
     val_texts, val_y = load_split(*VAL_SETS)
     optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],
                                   lr=lr, weight_decay=0.01)
@@ -67,7 +69,8 @@ def train(method: str, seed: int, lr: float) -> dict:
         total_loss = 0.0
         for start in range(0, len(order), BATCH):
             idx = order[start:start + BATCH]
-            batch = tokenizer([texts[i] for i in idx], padding=True, truncation=True,
+            seen = [shorten(texts[i], rng) if shorthand and rng.random() < 0.5 else texts[i] for i in idx]
+            batch = tokenizer(seen, padding=True, truncation=True,
                               max_length=MAX_LEN, return_tensors="pt")
             out = model(**batch, labels=torch.tensor(y[idx]))
             out.loss.backward()

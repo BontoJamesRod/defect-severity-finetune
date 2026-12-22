@@ -78,7 +78,7 @@ loose thread 2cm at hem</textarea>
   const MAX_LINES = 200;
   const pct = (x) => `${Math.round(x * 100)}%`;
   const say = (text) => { $("status").textContent = text; };
-  let lib, results = [];
+  let lib, rules, results = [];
 
   function element(tag, className, text) {      // textContent only: typed text is never run as HTML
     const e = document.createElement(tag);
@@ -89,8 +89,7 @@ loose thread 2cm at hem</textarea>
   function show(r) {
     const li = document.createElement("li");
     li.append(element("div", "", r.text), element("div", `label ${r.label}`, r.label[0].toUpperCase() + r.label.slice(1)));
-    if (r.review) li.append(element("p", "check", r.tooShort
-      ? "Needs a human check: one word is too little to judge." : "Needs a human check: the model is unsure."));
+    if (r.review) li.append(element("p", "check", `Needs a human check: ${r.reason}`));
     li.append(element("p", "probs soft", lib.LABELS.map((l, i) => `${l} ${pct(r.probs[i])}`).join(" · ")));
     $("results").append(li);
   }
@@ -105,7 +104,9 @@ loose thread 2cm at hem</textarea>
     try {
       for (const [i, line] of lines.entries()) {
         say(`Classifying ${i + 1} of ${lines.length}…`);
-        const r = await lib.classify(line);
+        const { text, count } = rules.parseLine(line);
+        const r = await lib.classify(text);
+        Object.assign(r, { count, final: r.label, checked: false });
         results.push(r); show(r);
       }
       const flagged = results.filter((r) => r.review).length;
@@ -119,12 +120,13 @@ loose thread 2cm at hem</textarea>
   });
 
   $("csv").addEventListener("click", () => {
-    const url = URL.createObjectURL(new Blob(["\ufeff" + lib.toCsv(results)], { type: "text/csv" }));
+    const url = URL.createObjectURL(new Blob(["\ufeff" + rules.toCsv(results)], { type: "text/csv" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: "defect-severity.csv" });
     a.click(); URL.revokeObjectURL(url);
   });
 
   try {
+    rules = await import("./inspection.js");
     lib = await import("./classifier.js");
     await lib.load();
     say("Ready."); $("go").disabled = false;

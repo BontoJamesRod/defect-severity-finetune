@@ -5,7 +5,8 @@
 
 1. Train the chosen method (full fine-tuning) with 3 seeds; keep the best on validation.
 2. Convert it to ONNX, a format browsers can run, and shrink the weights to 8 bits.
-3. Set the review threshold on validation: below it, the page asks for a human check.
+3. Set two alarms on validation. The page asks for a human check when the model is
+   unsure of its answer, or when it answers major/minor but critical is still possible.
 4. Report how the EXPORTED model does on the test sets -> reports/demo_model.md
 """
 import json
@@ -29,6 +30,7 @@ SEEDS = [0, 1, 2]
 MODELS = ROOT / "models"
 SITE_MODEL = ROOT / "docs" / "model"
 MAX_ACCEPTED_ERROR = 0.05   # of the answers shown as confident, at most 5% wrong on validation
+MIN_CRITICAL_ALARM = 0.05   # never flag a chance of critical below this: too many false alarms
 
 
 def train_seed(seed: int) -> tuple[int, float]:
@@ -109,6 +111,23 @@ def review_threshold(proba: np.ndarray, y: np.ndarray) -> float:
     return 0.99
 
 
+def critical_alarm(proba: np.ndarray, y: np.ndarray, threshold: float) -> float:
+    """Highest chance of "critical" that still catches every validation critical defect.
+
+    Caught = labeled critical, or sent to a human by either alarm."""
+    crit = LABELS.index("critical")
+    for a in np.arange(0.50, MIN_CRITICAL_ALARM, -0.01):
+        missed = (y == crit) & (proba.argmax(axis=1) != crit) & ~needs_review(proba, threshold, a)
+        if not missed.any():
+            return round(float(a), 2)
+    return MIN_CRITICAL_ALARM
+
+
+def needs_review(proba: np.ndarray, threshold: float, alarm: float) -> np.ndarray:
+    crit = LABELS.index("critical")
+    return (proba.max(axis=1) < threshold) | ((proba.argmax(axis=1) != crit) & (proba[:, crit] >= alarm))
+
+
 def main() -> None:
     MODELS.mkdir(exist_ok=True)
     if "--reuse" not in sys.argv:
@@ -121,36 +140,39 @@ def main() -> None:
 
     exported = Exported()
     vt, vy = load_split(*VAL_SETS)
-    threshold = review_threshold(exported.proba(vt), vy)
-    (ROOT / "docs" / "settings.json").write_text(json.dumps({"review_threshold": threshold}) + "\n")
+    vp = exported.proba(vt)
+    threshold = review_threshold(vp, vy)
+    alarm = critical_alarm(vp, vy, threshold)
+    (ROOT / "docs" / "settings.json").write_text(json.dumps({"review_threshold": threshold, "critical_alarm": alarm}) + "\n")
 
     torch_model = AutoModelForSequenceClassification.from_pretrained(MODELS / f"seed{seed}").eval()
     size = (SITE_MODEL / "onnx" / "model_quantized.onnx").stat().st_size / 1e6
-    crit, minor = LABELS.index("critical"), LABELS.index("minor")
+    crit = LABELS.index("critical")
     lines = ["# Demo model", "",
              f"Full fine-tuning, seed {seed} (best validation macro-F1: {scores[seed]:.2f}). "
              f"ONNX with 8-bit weights, {size:.0f} MB. Answers below {threshold:.0%} confidence ask for a human "
-             f"check; that threshold was set on validation data only.", "",
+             f"check, and so do major or minor answers where the chance of critical is {alarm:.0%} or more. "
+             "Both limits were set on validation data only.", "",
              "| Set | Macro-F1 | Critical caught | Sent to review | Wrong among confident answers | "
-             "Critical called minor, not flagged | Same label as before export |",
+             "Critical missed with no flag | Same label as before export |",
              "|---|---|---|---|---|---|---|"]
     for s in VAL_SETS + TEST_SETS:
         texts, y = load_split(s)
         p = exported.proba(texts)
-        pred, sure = p.argmax(1), p.max(1) >= threshold
+        pred, sure = p.argmax(1), ~needs_review(p, threshold, alarm)
         with torch.no_grad():
             enc = exported.tokenizer(texts, padding=True, truncation=True, max_length=MAX_LEN, return_tensors="pt")
             before = torch_model(**enc).logits.argmax(-1).numpy()
         m = metrics(y, pred)
         lines.append(f"| {s} | {m['macro_f1']:.2f} | {((pred == crit) & (y == crit)).sum()}/{(y == crit).sum()} | "
                      f"{(~sure).sum()}/{len(y)} | {((pred != y) & sure).sum()}/{sure.sum()} | "
-                     f"{((y == crit) & (pred == minor) & sure).sum()} | {(pred == before).sum()}/{len(y)} |")
+                     f"{((y == crit) & (pred != crit) & sure).sum()} | {(pred == before).sum()}/{len(y)} |")
     lines += ["", "Confident but wrong on the test sets:", ""]
     for s in TEST_SETS:
         texts, y = load_split(s)
         p = exported.proba(texts)
         for t, true, row in zip(texts, y, p):
-            if row.argmax() != true and row.max() >= threshold:
+            if row.argmax() != true and not needs_review(row[None], threshold, alarm)[0]:
                 lines.append(f"- ({s}) {t} → **{LABELS[row.argmax()]}** at {row.max():.0%}, label {LABELS[true]}")
     (ROOT / "reports" / "demo_model.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))

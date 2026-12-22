@@ -9,12 +9,14 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "defects.csv"
 RUBRIC = ROOT / "data" / "rubric.md"
 LABELS = ["critical", "major", "minor"]
+# train = version 1 and 2 examples; train_v3 = broader hazards and real shorthand.
+TRAIN_SETS = ["train", "train_v3"]
 # Choices (epoch, method, seed, review threshold) use VAL_SETS only.
 # val = clean wording; val_shift = shorthand + unseen products, like real input.
 VAL_SETS = ["val", "val_shift"]
-# test_notes/test_new were already inspected in version 1. holdout was written for
-# version 2, before any version 2 model was trained, and is only reported.
-TEST_SETS = ["test_notes", "test_new", "holdout"]
+# The first three were inspected in earlier versions, so they only show regressions.
+# fresh (90 examples) was committed before any version 3 training: the fair number.
+TEST_SETS = ["test_notes", "test_new", "holdout", "fresh"]
 INVALID = -1   # an answer that is not one of the three labels: always wrong
 BASE_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
