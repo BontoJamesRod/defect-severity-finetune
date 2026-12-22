@@ -161,7 +161,14 @@ $("csv").addEventListener("click", () => {
 
 try {
   const lib = await import("./classifier.js");
-  await lib.load();
+  for (let attempt = 1; ; attempt++) {           // a dropped connection is common on a 25 MB download
+    try { await lib.load(); break; } catch (error) {
+      if (attempt === 3) throw error;
+      console.warn("Loading failed, trying again.", error);
+      say(`The download was interrupted. Trying again (${attempt + 1} of 3)…`);
+      await new Promise((done) => setTimeout(done, 1500));
+    }
+  }
   model = lib;
   say("Ready."); setBusy(false);
 } catch (error) {
