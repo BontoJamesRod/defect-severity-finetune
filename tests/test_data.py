@@ -12,20 +12,24 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from baselines import parse_label  # noqa: E402
-from common import DATA, INVALID, LABELS, load_split, metrics  # noqa: E402
+from common import (DATA, DEMO_LABELS, HAZARD_WORDS, INVALID, LABELS, load_split,  # noqa: E402
+                    mentions_hazard, metrics)  # noqa: E402
 
 d = pd.read_csv(DATA)
 
 
 def test_only_known_labels_and_splits():
-    assert set(d["label"]) == set(LABELS)
-    assert set(d["split"]) == {"train", "train_v3", "val", "val_shift", "test_notes", "test_new", "holdout", "fresh"}
+    assert set(d["label"]) == set(DEMO_LABELS)
+    assert set(d[d.label == "none"]["split"]) == {"train_v4", "val_none", "final"}
+    assert set(d["split"]) == {"train", "train_v3", "val", "val_shift", "test_notes", "test_new", "holdout", "fresh",
+                               "train_v4", "val_none", "final"}
 
 
 def test_eval_sets_are_balanced():
     for split in ["val", "val_shift", "test_notes", "test_new", "holdout"]:
         assert d[d.split == split]["label"].value_counts().tolist() == [15, 15, 15], split
     assert d[d.split == "fresh"]["label"].value_counts().tolist() == [30, 30, 30]
+    assert d[d.split == "final"]["label"].value_counts().tolist() == [20, 20, 20, 20]
 
 
 def test_no_duplicate_texts():
@@ -33,8 +37,8 @@ def test_no_duplicate_texts():
 
 
 def test_test_sets_have_no_near_copies_of_training():
-    train = d[d.split.isin(["train", "train_v3"])]["text"].str.lower().tolist()
-    for split in ["val_shift", "test_notes", "test_new", "holdout", "fresh"]:
+    train = d[d.split.isin(["train", "train_v3", "train_v4"])]["text"].str.lower().tolist()
+    for split in ["val_shift", "test_notes", "test_new", "holdout", "fresh", "final"]:
         for t in d[d.split == split]["text"].str.lower():
             best = max(difflib.SequenceMatcher(None, t, x).ratio() for x in train)
             assert best < 0.85, (split, t)
@@ -60,7 +64,7 @@ def test_metrics_flags_critical_called_minor():
 
 def test_unseen_products_do_not_overlap_between_sets():
     base = {"garment", "electronics", "packaging", "general"}
-    groups = [set(d[d.split == s]["product"]) - base for s in ["val_shift", "test_new", "holdout", "fresh"]]
+    groups = [set(d[d.split == s]["product"]) - base for s in ["val_shift", "test_new", "holdout", "fresh", "final"]]
     assert all(groups) and sum(map(len, groups)) == len(set.union(*groups))
 
 
@@ -74,12 +78,20 @@ def test_unreadable_answer_is_always_wrong():
 def test_demo_files_match_the_python_code():
     docs = DATA.parent.parent / "docs"
     config = json.loads((docs / "model" / "config.json").read_text(encoding="utf-8"))
-    assert [config["id2label"][str(i)] for i in range(3)] == LABELS
-    assert f"const LABELS = {json.dumps(LABELS)};" in (docs / "classifier.js").read_text(encoding="utf-8")
+    assert [config["id2label"][str(i)] for i in range(4)] == DEMO_LABELS
+    assert f"const LABELS = {json.dumps(DEMO_LABELS)};" in (docs / "classifier.js").read_text(encoding="utf-8")
     settings = json.loads((docs / "settings.json").read_text())
     assert 0.4 <= settings["review_threshold"] < 1 and 0 < settings["critical_alarm"] <= 0.5
+    assert settings["hazard_words"] == HAZARD_WORDS
     for name in ["tokenizer.json", "tokenizer_config.json", "onnx/model_quantized.onnx"]:
         assert (docs / "model" / name).stat().st_size > 0, name
+
+
+def test_hazard_words():
+    for t in ["ndl frag in seam", "Broken needles", "gnd resist 0.3", "sharply bent", "pin left in shirt"]:
+        assert mentions_hazard(t), t
+    for t in ["spinning fan noisy", "olive shirt", "misleading label", "loose thread", "button missing"]:
+        assert not mentions_hazard(t), t
 
 
 def test_perfect_predictions():

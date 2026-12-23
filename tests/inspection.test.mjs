@@ -1,7 +1,7 @@
 // node --test tests/inspection.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { judge, linesFromFile, parseLine, samplePlan, toCsv } from "../docs/inspection.js";
+import { judge, mentionsHazard, parseLine, readFile, samplePlan, toCsv } from "../docs/inspection.js";
 
 const items = (c, ma, mi) => [["critical", c], ["major", ma], ["minor", mi]]
   .filter(([, n]) => n).map(([final, count]) => ({ final, count }));
@@ -17,15 +17,31 @@ test("same verdicts as the QC Inspection Assistant", () => {
   assert.deepEqual(judge(2000, items(1, 0, 0)).failed, ["critical"]);
   assert.deepEqual(judge(2000, items(0, 8, 0)).failed, ["major"]);
 });
+test("non-defects never count", () => {
+  assert.equal(judge(2000, [{ final: "none", count: 50 }]).pass, true);
+});
 test("counts in a line", () => {
-  assert.deepEqual(parseLine("loose thread x3"), { text: "loose thread", count: 3 });
-  assert.deepEqual(parseLine("3x loose thread"), { text: "loose thread", count: 3 });
-  assert.deepEqual(parseLine("hole 3mm front"), { text: "hole 3mm front", count: 1 });
+  for (const line of ["loose thread x3", "3x loose thread", "x3 loose thread", "loose thread (3x)",
+    "loose thread (3 pcs)", "loose thread - 3 pcs"]) assert.deepEqual(parseLine(line), { text: "loose thread", count: 3 }, line);
+  assert.equal(parseLine("loose thread x0").count, 0);
+});
+test("sizes are not counts", () => {
+  for (const line of ["3 x 5 cm hole", "hole 2 x 3", "scratch 5 x 5", "hole 3mm front", "10x zoom lens scratched",
+    "2x4 stud cracked", "qty short 2 pcs"]) assert.deepEqual(parseLine(line), { text: line, count: 1 }, line);
 });
 test("csv files", () => {
-  assert.deepEqual(linesFromFile("a.csv", '\ufeffid,Defect,Qty\r\n1,"hole, ""big""",2\r\n2,stain,1\r\n'),
-    ['hole, "big" x2', "stain"]);
-  assert.deepEqual(linesFromFile("a.txt", "one\n\n two \n"), ["one", "two"]);
+  assert.deepEqual(readFile("a.csv", '\ufeffid,Defect,Qty\r\n1,"hole, ""big""",2\r\n2,stain,1\r\n').lines,
+    ['hole, "big" x2', "stain x1"]);
+  assert.deepEqual(readFile("a.csv", "No.,Defect name,Quantity\n1,hole,0\n2,stain,three\n3,tear,2\n"),
+    { lines: ["stain", "tear x2"], zero: 1, unclear: 1 });
+  assert.deepEqual(readFile("a.csv", "Defect code;Defect description;Severity\nA1;hole;major\n").lines, ["hole"]);
+  assert.deepEqual(readFile("a.csv", "1,hole in sleeve\n2,stain\n").lines, ["hole in sleeve", "stain"]);
+  assert.deepEqual(readFile("a.txt", "one\n\n two \n").lines, ["one", "two"]);
+});
+test("hazard words match like the Python version", () => {
+  const words = ["needle*", "pin", "hi-pot", "small part*"];
+  for (const t of ["Needles found", "a pin", "hi-pot ng", "small parts loose"]) assert.ok(mentionsHazard(t, words), t);
+  for (const t of ["spinning", "pink shirt", "small stain"]) assert.ok(!mentionsHazard(t, words), t);
 });
 test("export defuses spreadsheet formulas", () => {
   assert.match(toCsv([{ text: "=1+1", count: 1, final: "minor", label: "major", confidence: 0.9 }]), /"'=1\+1"/);

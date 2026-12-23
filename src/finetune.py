@@ -29,11 +29,11 @@ SHORTHAND = False     # random shorthand didn't help on validation, see reports/
 PATIENCE = 5          # stop after 5 epochs without a better validation score
 
 
-def build(method: str, seed: int):
+def build(method: str, seed: int, labels=LABELS):
     torch.manual_seed(seed)
     model = AutoModelForSequenceClassification.from_pretrained(
-        BASE_MODEL, num_labels=len(LABELS), id2label=dict(enumerate(LABELS)),
-        label2id={l: i for i, l in enumerate(LABELS)})
+        BASE_MODEL, num_labels=len(labels), id2label=dict(enumerate(labels)),
+        label2id={l: i for i, l in enumerate(labels)})
     if method == "lora":
         config = LoraConfig(task_type=TaskType.SEQ_CLS, r=8, lora_alpha=16,
                             lora_dropout=0.1, target_modules=["query", "value"])
@@ -53,11 +53,12 @@ def predict(model, tokenizer, texts: list[str]) -> np.ndarray:
     return model(**batch).logits.argmax(dim=-1).numpy()
 
 
-def train(method: str, seed: int, lr: float, splits=TRAIN_SETS, shorthand: bool = SHORTHAND) -> dict:
+def train(method: str, seed: int, lr: float, splits=TRAIN_SETS, shorthand: bool = SHORTHAND,
+          val_splits=VAL_SETS, labels=LABELS) -> dict:
     tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL)
-    model = build(method, seed)
+    model = build(method, seed, labels)
     texts, y = load_split(*splits)
-    val_texts, val_y = load_split(*VAL_SETS)
+    val_texts, val_y = load_split(*val_splits)
     optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],
                                   lr=lr, weight_decay=0.01)
     rng = np.random.default_rng(seed)
@@ -77,7 +78,7 @@ def train(method: str, seed: int, lr: float, splits=TRAIN_SETS, shorthand: bool 
             optimizer.step()
             optimizer.zero_grad()
             total_loss += out.loss.item() * len(idx)
-        val_f1 = metrics(val_y, predict(model, tokenizer, val_texts))["macro_f1"]
+        val_f1 = metrics(val_y, predict(model, tokenizer, val_texts), len(labels))["macro_f1"]
         history.append((epoch, total_loss / len(texts), val_f1))
         if val_f1 > best["f1"]:
             best = {"f1": val_f1, "epoch": epoch, "state": copy.deepcopy(model.state_dict())}

@@ -1,11 +1,12 @@
 // Connects the page to the model (classifier.js) and the rules (inspection.js).
-import { LEVELS, MAX_COUNT, judge, linesFromFile, parseLine, toCsv } from "./inspection.js";
+import { LEVELS, MAX_COUNT, judge, parseLine, readFile, toCsv } from "./inspection.js";
 
 const $ = (id) => document.getElementById(id);
 const MAX_LINES = 200;
 const MAX_FILE_BYTES = 1_000_000;
 const pct = (x) => `${Math.round(x * 100)}%`;
-const title = (s) => s[0].toUpperCase() + s.slice(1);
+const NAMES = { critical: "Critical", major: "Major", minor: "Minor", none: "Not a defect" };
+const title = (s) => NAMES[s];
 const say = (text) => { $("status").textContent = text; };
 let model = null, items = [], busy = false;
 
@@ -19,7 +20,7 @@ function setBusy(value) {
   busy = value;
   $("go").disabled = busy || !model;
   $("open").disabled = busy;
-  $("csv").hidden = busy || !items.length;
+  $("csv").hidden = $("print").hidden = busy || !items.length;
 }
 
 // ---------- shipment result ----------
@@ -63,12 +64,12 @@ function show(r) {
   confirm.type = "button";
 
   const select = document.createElement("select");
-  for (const l of LEVELS) select.append(new Option(title(l), l, l === r.final, l === r.final));
+  for (const l of model.LABELS) select.append(new Option(title(l), l, l === r.final, l === r.final));
   const count = Object.assign(element("input", "count"), { type: "number", min: 1, max: MAX_COUNT, step: 1, value: r.count });
 
   const refresh = () => {
     label.className = `label ${r.final}`;
-    label.textContent = title(r.final) + (r.final !== r.label ? ` (corrected, the model said ${r.label})` : "");
+    label.textContent = title(r.final) + (r.final !== r.label ? ` (corrected, the model said ${title(r.label).toLowerCase()})` : "");
     check.hidden = !r.review;
     check.textContent = r.checked ? "Checked by a person." : `Needs a human check: ${r.reason}`;
     confirm.hidden = !r.review || r.checked;
@@ -91,8 +92,8 @@ function show(r) {
       const effects = await model.explain(r.text, r.label);
       const strong = (effects ?? []).filter((e) => e.effect >= 0.03).sort((a, b) => b.effect - a.effect).slice(0, 3);
       why.textContent = !effects ? "This only works for descriptions of 2 to 25 words."
-        : !strong.length ? `No single word decided it. Removing any one word barely changes the ${r.label} score.`
-        : `Without this word, the ${r.label} score drops: `
+        : !strong.length ? `No single word decided it. Removing any one word barely changes the “${title(r.label)}” score.`
+        : `Without this word, the “${title(r.label)}” score drops: `
           + strong.map((e) => `“${e.word}” by ${Math.round(e.effect * 100)} points`).join(", ") + ".";
       whyButton.hidden = true;
     } catch (error) {
@@ -106,7 +107,7 @@ function show(r) {
   const row = element("div", "row");
   row.append(field("Severity", select), field("Pieces", count), confirm, whyButton);
   li.append(element("div", "", r.text), label, check,
-    element("p", "probs soft", "Model: " + model.LABELS.map((l, i) => `${l} ${pct(r.probs[i])}`).join(" · ")), row, why);
+    element("p", "probs soft", "Model: " + model.LABELS.map((l, i) => `${title(l).toLowerCase()} ${pct(r.probs[i])}`).join(" · ")), row, why);
   $("results").append(li);
   refresh();
 }
@@ -115,7 +116,7 @@ function show(r) {
 $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (busy || !model) return;
-  const all = $("input").value.split("\n").map((s) => s.trim()).filter(Boolean);
+  const all = $("input").value.split("\n").filter((s) => s.trim()).filter((s) => parseLine(s).count > 0);
   const lines = all.slice(0, MAX_LINES);
   items = []; $("results").replaceChildren(); showVerdict();
   if (!lines.length) { setBusy(false); say("Type at least one defect."); $("input").focus(); return; }
@@ -146,17 +147,24 @@ $("file").addEventListener("change", async () => {
   $("file").value = "";                          // so the same file can be opened again
   if (!file) return;
   if (file.size > MAX_FILE_BYTES) { say("That file is over 1 MB. Use a smaller one."); return; }
-  const lines = linesFromFile(file.name, await file.text());
+  const { lines, zero, unclear } = readFile(file.name, await file.text());
   if (!lines.length) { say("No defects found in that file."); return; }
   $("input").value = lines.slice(0, MAX_LINES).join("\n");
   say(`${Math.min(lines.length, MAX_LINES)} lines read from the file.`
-    + (lines.length > MAX_LINES ? ` The other ${lines.length - MAX_LINES} were left out.` : "") + " Check them, then press Classify.");
+    + (lines.length > MAX_LINES ? ` The other ${lines.length - MAX_LINES} were left out.` : "")
+    + (zero ? ` ${zero} with a count of 0 left out.` : "")
+    + (unclear ? ` ${unclear} had no clear count, so they count as 1.` : "") + " Check them, then press Classify.");
 });
 
 $("csv").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob(["\ufeff" + toCsv(items)], { type: "text/csv" }));
   Object.assign(document.createElement("a"), { href: url, download: "defect-severity.csv" }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+});
+
+$("print").addEventListener("click", () => {
+  $("printed").textContent = `Shipment size: ${$("lot").value || "not given"} units. Printed ${new Date().toLocaleString()}.`;
+  window.print();
 });
 
 try {

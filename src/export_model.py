@@ -23,7 +23,8 @@ from onnxruntime.quantization import QuantType, quantize_dynamic
 from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from common import LABELS, ROOT, TEST_SETS, VAL_SETS, load_split, metrics
+from common import (DEMO_LABELS, DEMO_TRAIN_SETS, DEMO_VAL_SETS, HAZARD_WORDS, LABELS, ROOT,
+                    TEST_SETS, load_split, mentions_hazard, metrics)
 from finetune import MAX_LEN, train
 
 SEEDS = [0, 1, 2]
@@ -35,7 +36,7 @@ MIN_CRITICAL_ALARM = 0.05   # never flag a chance of critical below this: too ma
 
 def train_seed(seed: int) -> tuple[int, float]:
     torch.set_num_threads(max(1, (os.cpu_count() or 4) // (2 * len(SEEDS))))
-    r = train("full", seed, 5e-5)
+    r = train("full", seed, 5e-5, DEMO_TRAIN_SETS, val_splits=DEMO_VAL_SETS, labels=DEMO_LABELS)
     r["model"].save_pretrained(MODELS / f"seed{seed}")
     r["tokenizer"].save_pretrained(MODELS / f"seed{seed}")
     return seed, r["val_f1"]
@@ -101,6 +102,10 @@ def shrink(full, target) -> None:
     onnx.save(q.model.model, str(target))
 
 
+def hazards(texts: list[str]) -> np.ndarray:
+    return np.array([mentions_hazard(t) for t in texts])
+
+
 def review_threshold(proba: np.ndarray, y: np.ndarray) -> float:
     """Lowest confidence at which the accepted answers are at most 5% wrong."""
     conf, wrong = proba.max(axis=1), proba.argmax(axis=1) != y
@@ -111,21 +116,35 @@ def review_threshold(proba: np.ndarray, y: np.ndarray) -> float:
     return 0.99
 
 
-def critical_alarm(proba: np.ndarray, y: np.ndarray, threshold: float) -> float:
+def critical_alarm(proba: np.ndarray, y: np.ndarray, hazard: np.ndarray, threshold: float) -> float:
     """Highest chance of "critical" that still catches every validation critical defect.
 
     Caught = labeled critical, or sent to a human by either alarm."""
     crit = LABELS.index("critical")
     for a in np.arange(0.50, MIN_CRITICAL_ALARM, -0.01):
-        missed = (y == crit) & (proba.argmax(axis=1) != crit) & ~needs_review(proba, threshold, a)
+        missed = (y == crit) & (proba.argmax(axis=1) != crit) & ~needs_review(proba, hazard, threshold, a)
         if not missed.any():
             return round(float(a), 2)
     return MIN_CRITICAL_ALARM
 
 
-def needs_review(proba: np.ndarray, threshold: float, alarm: float) -> np.ndarray:
-    crit = LABELS.index("critical")
-    return (proba.max(axis=1) < threshold) | ((proba.argmax(axis=1) != crit) & (proba[:, crit] >= alarm))
+def needs_review(proba: np.ndarray, hazard: np.ndarray, threshold: float, alarm: float) -> np.ndarray:
+    crit, none = LABELS.index("critical"), DEMO_LABELS.index("none")
+    # "none" always goes to a person: skipping a real defect is worse than one extra look.
+    pred = proba.argmax(axis=1)
+    maybe_critical = (pred != crit) & (hazard | (proba[:, crit] >= alarm))
+    return (pred == none) | maybe_critical | (proba.max(axis=1) < threshold)
+
+
+def report_row(name: str, y: np.ndarray, p: np.ndarray, flagged: np.ndarray, same: str) -> str:
+    crit, none = LABELS.index("critical"), DEMO_LABELS.index("none")
+    pred, d, sure = p.argmax(1), y != none, ~flagged
+    f1 = f"{metrics(y[d], pred[d])['macro_f1']:.2f}" if d.any() else "-"
+    not_defects = f"{(pred[~d] == none).sum()}/{(~d).sum()}" if (~d).any() else "-"
+    wrong_sure = f"{((pred != y) & sure).sum()}/{sure.sum()}"
+    return (f"| {name} | {f1} | {((pred == crit) & (y == crit)).sum()}/{(y == crit).sum()} | "
+            f"{((y == crit) & (pred != crit) & sure).sum()} | {not_defects} | "
+            f"{(flagged & d).sum()}/{d.sum()} | {wrong_sure} | {same} |")
 
 
 def main() -> None:
@@ -139,41 +158,46 @@ def main() -> None:
     export(MODELS / f"seed{seed}")
 
     exported = Exported()
-    vt, vy = load_split(*VAL_SETS)
+    vt, vy = load_split(*DEMO_VAL_SETS)
     vp = exported.proba(vt)
-    threshold = review_threshold(vp, vy)
-    alarm = critical_alarm(vp, vy, threshold)
-    (ROOT / "docs" / "settings.json").write_text(json.dumps({"review_threshold": threshold, "critical_alarm": alarm}) + "\n")
+    # This limit guards against a wrong SEVERITY, so it is set on real defects. A non-defect
+    # that gets a severity costs a little time, not safety. ("none" always goes to a person.)
+    none = DEMO_LABELS.index("none")
+    severity = (vy != none) & (vp.argmax(1) != none)
+    threshold = review_threshold(vp[severity], vy[severity])
+    alarm = critical_alarm(vp, vy, hazards(vt), threshold)
+    (ROOT / "docs" / "settings.json").write_text(
+        json.dumps({"review_threshold": threshold, "critical_alarm": alarm,
+                    "hazard_words": HAZARD_WORDS}) + "\n")
 
     torch_model = AutoModelForSequenceClassification.from_pretrained(MODELS / f"seed{seed}").eval()
     size = (SITE_MODEL / "onnx" / "model_quantized.onnx").stat().st_size / 1e6
-    crit = LABELS.index("critical")
     lines = ["# Demo model", "",
-             f"Full fine-tuning, seed {seed} (best validation macro-F1: {scores[seed]:.2f}). "
-             f"ONNX with 8-bit weights, {size:.0f} MB. Answers below {threshold:.0%} confidence ask for a human "
-             f"check, and so do major or minor answers where the chance of critical is {alarm:.0%} or more. "
-             "Both limits were set on validation data only.", "",
-             "| Set | Macro-F1 | Critical caught | Sent to review | Wrong among confident answers | "
-             "Critical missed with no flag | Same label as before export |",
-             "|---|---|---|---|---|---|---|"]
-    for s in VAL_SETS + TEST_SETS:
+             f"Full fine-tuning with a fourth answer, \"none\" (not a defect), seed {seed} (best validation "
+             f"macro-F1: {scores[seed]:.2f}). ONNX with 8-bit weights, {size:.0f} MB.", "",
+             f"A person is asked to check when the model is under {threshold:.0%} sure, when it answers major or "
+             f"minor but the chance of critical is {alarm:.0%} or more or the text names a hazard from the rubric, "
+             "and always when it answers \"none\". "
+             "Both limits were set on validation data only. The hazard words come from the rubric; they were "
+             "added after the final test had been read once, so its flag counts may be slightly generous.", "",
+             "**final** is the fair test: it was committed before any training on non-defects. "
+             "The older test sets were already inspected, so they only show regressions.", "",
+             "| Set | Macro-F1 on defects | Critical caught | Critical missed with no flag | "
+             "Non-defects recognized | Defects sent to review | Wrong with no flag | Same label as before export |",
+             "|---|---|---|---|---|---|---|---|"]
+    mistakes = []
+    for s in DEMO_VAL_SETS + TEST_SETS + ["final"]:
         texts, y = load_split(s)
         p = exported.proba(texts)
-        pred, sure = p.argmax(1), ~needs_review(p, threshold, alarm)
+        flagged = needs_review(p, hazards(texts), threshold, alarm)
         with torch.no_grad():
             enc = exported.tokenizer(texts, padding=True, truncation=True, max_length=MAX_LEN, return_tensors="pt")
             before = torch_model(**enc).logits.argmax(-1).numpy()
-        m = metrics(y, pred)
-        lines.append(f"| {s} | {m['macro_f1']:.2f} | {((pred == crit) & (y == crit)).sum()}/{(y == crit).sum()} | "
-                     f"{(~sure).sum()}/{len(y)} | {((pred != y) & sure).sum()}/{sure.sum()} | "
-                     f"{((y == crit) & (pred != crit) & sure).sum()} | {(pred == before).sum()}/{len(y)} |")
-    lines += ["", "Confident but wrong on the test sets:", ""]
-    for s in TEST_SETS:
-        texts, y = load_split(s)
-        p = exported.proba(texts)
-        for t, true, row in zip(texts, y, p):
-            if row.argmax() != true and not needs_review(row[None], threshold, alarm)[0]:
-                lines.append(f"- ({s}) {t} → **{LABELS[row.argmax()]}** at {row.max():.0%}, label {LABELS[true]}")
+        lines.append(report_row(s, y, p, flagged, f"{(p.argmax(1) == before).sum()}/{len(y)}"))
+        if s not in DEMO_VAL_SETS:
+            mistakes += [f"- ({s}) {t} → **{DEMO_LABELS[r.argmax()]}** at {r.max():.0%}, label {DEMO_LABELS[true]}"
+                         for t, true, r, f in zip(texts, y, p, flagged) if r.argmax() != true and not f]
+    lines += ["", "Wrong with no flag, on the test sets:", ""] + mistakes
     (ROOT / "reports" / "demo_model.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 

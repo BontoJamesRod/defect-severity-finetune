@@ -33,11 +33,22 @@ Full report with the fine-tuned models' errors listed: [`reports/results.md`](re
 `docs/` is a web page that runs the model **in the visitor's browser**. There is no server, and typed text stays on the device.
 
 - **From notes to a shipment result.** Type or open a list of defects (`.txt` or `.csv`), with counts like "loose thread x3". The page labels each one and gives PASS or FAIL from a sampling table (General Inspection Level II). The model only reads the text. Plain code does the counting and the table lookup.
-- **Two alarms ask for a human check:** when the model is under 80% sure, and when it answers major or minor but gives critical a chance of 5% or more. The result says "not final yet" until a person has checked those.
-- **People can correct it.** Changing a label updates the result, and the CSV export keeps both the model's label and the person's.
-- **"Which words mattered?"** removes each word in turn and shows how far the score drops. For "staple inside infant sleeve", removing "infant" costs far more than removing "staple": the model leans heavily on words about children.
+- **A fourth answer: "not a defect".** Inspection notes also say what is fine. Version 3 called "no broken needle found" critical at 95%. The demo model now has its own answer for this, and a person confirms it.
+- **Three alarms ask for a human check:** the model is under 90% sure; it gives critical a chance of 5% or more; or it didn't answer critical but the text names a hazard from the rubric, such as a needle or a live wire. The last one is a plain word list, so it works even when the model is confidently wrong.
+- **People can correct it.** Changing a label updates the result. The CSV export keeps both labels, and the report can be printed or saved as a PDF.
+- **"Which words mattered?"** removes each word in turn and shows how far the score drops.
 
-On the fresh test set, the demo model labels 79 of 90 correctly. Of the 30 critical defects it catches 24, sends 5 more to a human check, and **misses 1 with no warning** ("2 pins still in collar after final insp"). In total, 19 of 90 go to a person. Details: [`reports/demo_model.md`](reports/demo_model.md).
+Measured on `final`: 80 examples committed before any training on non-defects ([`reports/demo_model.md`](reports/demo_model.md)).
+
+| | Version 3 | Version 4 (live) |
+|---|---|---|
+| Defects labeled correctly | 54 of 60 | 54 of 60 |
+| Critical defects caught by the model | 16 of 20 | **19 of 20** |
+| Critical defects missed with no warning | 3 | **0** |
+| Non-defects recognized | 0 of 20 | **14 of 20** |
+| Defects sent to a person | 11 of 60 | 12 of 60 |
+
+Not everything improved: on the older `fresh` set, version 4 labels 73 of 90 correctly, against 79 for version 3, though it catches more critical defects (26 against 24 of 30). The hazard list was added after I had read the `final` results once, so its flag counts may be slightly generous.
 
 **Small without changing the answers.** Weights are stored in 8 bits (91 MB down to 25 MB) but calculated in normal precision. The common shortcut also calculates in 8 bits, and in version 2 it changed 4 of 90 validation labels.
 
@@ -45,18 +56,21 @@ The base model is [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformer
 
 ## The data
 
-681 made-up defect descriptions, written and labeled with an AI assistant (Claude) following a written rubric ([`data/rubric.md`](data/rubric.md)). The rubric is based on the severity rules in the QC Inspection Assistant's documents.
+945 made-up defect descriptions, written and labeled with an AI assistant (Claude) following a written rubric ([`data/rubric.md`](data/rubric.md)). The rubric is based on the severity rules in the QC Inspection Assistant's documents.
 
 | Split | Size | What it is for |
 |---|---|---|
 | train | 210 | Garments, electronics, packaging, general goods; plain wording |
 | train_v3 | 156 | Broader hazards and real shorthand, added in version 3 |
+| train_v4 | 154 | Demo only: 93 non-defects and 61 short or negated defects |
+| val_none | 30 | Demo only: non-defects. Used for choices |
 | val | 45 | Same clean style. Used for choices |
 | val_shift | 45 | Shorthand and unseen products (pet, jewelry, garden, baby gear). Used for choices |
 | test_notes | 45 | Known products in inspector shorthand ("brkn ndl tip in waistbnd") |
 | test_new | 45 | Toys, footwear, cookware, furniture, cosmetics |
 | holdout | 45 | Shorthand plus instruments, car accessories, holiday decor, bathroom items |
 | **fresh** | 90 | Shorthand plus power tools, eyewear, mobility aids, drinkware, aquariums. Committed before any version 3 training |
+| **final** | 80 | 60 defects (watches, cameras, bicycles, mattresses, shorthand) and 20 non-defects. Committed before any version 4 training |
 
 Every evaluation set has the same number of examples per class. Tests check for duplicates, near-copies of training text and product overlap.
 
@@ -64,7 +78,8 @@ Every evaluation set has the same number of examples per class. Tests check for 
 
 - **A good score can be a lucky test set. It happened to me twice.** Version 1 reported 93–98% of critical defects caught; a fresh holdout said 78%. Version 2 reported 0.91 macro-F1 on that 45-example holdout; 90 new examples said 0.77. Each time I looked at a test set's mistakes, it stopped being a fair test.
 - **More varied examples helped more than a clever trick.** I compared four recipes ([`reports/recipes.md`](reports/recipes.md)). 156 more examples raised fresh macro-F1 from 0.77 to 0.84. Randomly shortening words helped the small dataset (0.82) but added nothing on top of the new examples.
-- **A model that knows when to ask is safer than a slightly better model.** The demo model alone misses 6 of the 30 fresh critical defects. With the two alarms, 1 goes unnoticed.
+- **A model that knows when to ask is safer than a slightly better model.** Across the five test sets, the demo model alone misses 8 of 95 critical defects. With the alarms, none goes unnoticed.
+- **Test with input that shouldn't be there.** Every test set held only defects, so for three versions no score showed that the model called good news critical.
 - **A validation set has to look like real input.** In version 1, validation used only clean wording and picked the wrong model. Adding `val_shift` fixed that.
 - **Fine-tuning beats a frozen model, but not by much.** On `fresh`, the same MiniLM with frozen weights reached 0.79, against 0.84 when all its weights could adapt.
 - **LoRA trains 0.33% of the weights** (75k vs 22.7M). It is meant for fine-tuning large models on small GPUs. On a model this small, full training is cheap, so LoRA's advantage doesn't show.
@@ -74,7 +89,7 @@ Every evaluation set has the same number of examples per class. Tests check for 
 
 - **The same AI assistant wrote and labeled every example**, including the test sets. The version 3 training examples were also written after seeing the old model's mistakes on `fresh`. They were checked for near-copies, but the score may still be a little generous. Real notes would be messier, and some labels are debatable (is peeling non-stick coating major or critical?). A second labeler is the standard check, and it's missing here.
 - **Small test sets.** On `fresh`, one critical example is about 3 percentage points. The next new test set may well give a lower score again.
-- **It labels anything**, even text that isn't a defect.
+- **Non-defects are recognized 70% of the time**, not always. The rest get a severity they shouldn't have.
 - **The sampling table covers 281 to 35,000 units.** Other sizes are refused, not guessed.
 - **The rubric is based on fictional documents.** Real use would need the client's own rules.
 
@@ -99,7 +114,7 @@ python -m http.server 8600 --bind 127.0.0.1 --directory docs   # open http://loc
 
 | File | What it does |
 |---|---|
-| `data/rubric.md`, `data/defects.csv` | Labeling rules and the 681 labeled examples |
+| `data/rubric.md`, `data/defects.csv` | Labeling rules and the 945 labeled examples |
 | `src/common.py` | Loading splits and metrics (macro-F1, critical recall, critical labeled minor) |
 | `src/baselines.py` | Prompting (zero/few-shot) and frozen embeddings + logistic regression |
 | `src/finetune.py` | Plain PyTorch training loop for full and LoRA fine-tuning, early stopping on validation |

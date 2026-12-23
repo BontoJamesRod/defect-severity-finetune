@@ -12,7 +12,8 @@ from tokenizers import Tokenizer
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
-from common import LABELS, TEST_SETS, VAL_SETS, load_split, metrics  # noqa: E402
+from common import (DEMO_LABELS, DEMO_VAL_SETS, LABELS, TEST_SETS, load_split,  # noqa: E402
+                    mentions_hazard, metrics)  # noqa: E402
 
 DOCS = ROOT / "docs"
 settings = json.loads((DOCS / "settings.json").read_text())
@@ -30,20 +31,28 @@ def proba(text: str) -> np.ndarray:
     return p / p.sum()
 
 
-def scores(split: str) -> tuple[dict, int]:
-    """Metrics, and how many critical defects got another label with no human check."""
-    texts, y = load_split(split)
-    p = np.array([proba(t) for t in texts])
-    pred, crit = p.argmax(1), LABELS.index("critical")
-    flagged = (p.max(1) < settings["review_threshold"]) | (p[:, crit] >= settings["critical_alarm"])
-    return metrics(y, pred), int(((y == crit) & (pred != crit) & ~flagged).sum())
+def flagged(text: str, p: np.ndarray) -> bool:
+    """The same rules as classify() in docs/classifier.js."""
+    label = DEMO_LABELS[p.argmax()]
+    maybe_critical = label != "critical" and (mentions_hazard(text) or p[0] >= settings["critical_alarm"])
+    return label == "none" or maybe_critical or p.max() < settings["review_threshold"]
 
 
 if __name__ == "__main__":
     # Floors sit a little below the measured scores: they catch a broken model, not noise.
-    for split in VAL_SETS + TEST_SETS:
-        m, silent = scores(split)
-        print(f"{split:11} macro-F1 {m['macro_f1']:.2f}, critical missed with no flag: {silent}")
-        assert m["macro_f1"] >= 0.78, split
-        assert silent <= 2, split
+    for split in DEMO_VAL_SETS + TEST_SETS + ["final"]:
+        texts, y = load_split(split)
+        probs = [proba(t) for t in texts]
+        pred = np.array([p.argmax() for p in probs])
+        d = y < len(LABELS)
+        silent = [t for t, p, true in zip(texts, probs, y) if true == 0 and p.argmax() != 0 and not flagged(t, p)]
+        if d.any():
+            f1 = metrics(y[d], pred[d])["macro_f1"]
+            print(f"{split:11} macro-F1 {f1:.2f}, critical missed with no flag: {len(silent)}")
+            assert f1 >= 0.78, split
+            assert len(silent) <= 1, (split, silent)
+        if (~d).any():
+            found = (pred[~d] == DEMO_LABELS.index("none")).mean()
+            print(f"{split:11} non-defects recognized {found:.0%}")
+            assert found >= 0.6, split
     print("model test passed")

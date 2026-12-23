@@ -21,7 +21,7 @@ export function samplePlan(lotSize) {
 
 export function countBySeverity(items) {
   const counts = { critical: 0, major: 0, minor: 0 };
-  for (const r of items) counts[r.final] += r.count;
+  for (const r of items) if (r.final in counts) counts[r.final] += r.count;   // "none" adds nothing
   return counts;
 }
 
@@ -35,17 +35,26 @@ export function judge(lotSize, items) {
   return { ...plan, counts, failed, unchecked, pass: failed.length === 0 };
 }
 
-// "x3 loose thread" or "loose thread x3" means three pieces with that defect.
+// Hazard words come from settings.json. A trailing * matches endings: "sharp*" finds "sharply".
+export function mentionsHazard(text, words) {
+  const pattern = words.map((w) => w.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace("*", "\\w*")).join("|");
+  return new RegExp(`(?<![a-z])(?:${pattern})(?![a-z])`).test(text.toLowerCase());
+}
+
+// "x3 loose thread", "loose thread x3", "loose thread (3 pcs)": three pieces with that defect.
+// Sizes such as "3 x 5 cm hole" and "10x zoom lens" are left alone. A count of 0 stays 0: none found.
+const N = "(\\d{1,4})";
+const COUNT_FIRST = new RegExp(`^(?:x\\s?${N}|${N}\\s?x)\\s+(?!\\d|zoom|optical|digital|magnif)(\\S.*)$`, "i");
+const COUNT_LAST = new RegExp(`^(.*[^\\d\\s])\\s+(?:x\\s?${N}|${N}\\s?x)$`, "i");
+const COUNT_BRACKETS = new RegExp(`^(.*\\S)\\s*(?:\\(\\s*|-\\s+)(?:x\\s?${N}|${N}\\s?(?:x|pcs|pieces|units))\\s*\\)?$`, "i");
+
 export function parseLine(line) {
   const text = line.trim();
-  const m = text.match(/^(?:x\s?(\d{1,4})|(\d{1,4})\s?x)\s+(\S.*)$/i) || null;
-  if (m) return withCount(m[3], m[1] ?? m[2]);
-  const end = text.match(/^(.*\S)\s+(?:x\s?(\d{1,4})|(\d{1,4})\s?x)$/i);
-  if (end) return withCount(end[1], end[2] ?? end[3]);
+  const first = text.match(COUNT_FIRST);
+  if (first) return { text: first[3], count: Number(first[1] ?? first[2]) };
+  const last = text.match(COUNT_LAST) ?? text.match(COUNT_BRACKETS);
+  if (last) return { text: last[1], count: Number(last[2] ?? last[3]) };
   return { text, count: 1 };
-}
-function withCount(text, n) {
-  return { text, count: Math.max(1, Number(n)) };
 }
 
 // Small CSV reader: quoted cells, doubled quotes, commas and line breaks inside quotes.
@@ -70,25 +79,38 @@ export function parseCsv(source) {
   return rows.filter((r) => r.some((c) => c.trim()));
 }
 
-const TEXT_HEADERS = ["defect", "description", "defect description", "text", "finding", "remarks"];
-const COUNT_HEADERS = ["count", "qty", "quantity", "found"];
+const TEXT_HEADER = /defect|descri|finding|remark|issue|comment|^text$/i;
+const NOT_TEXT_HEADER = /code|type|level|severity|class|\bid\b|\bno\b|number|count|qty|quantity/i;
+const COUNT_HEADER = /^(count|qty|quantity|pcs|pieces)\b|\b(count|qty|quantity)$/i;
 
 // A file becomes lines for the text box, so the user sees exactly what will be read.
-export function linesFromFile(name, source) {
+// zero = rows with a count of 0, left out. unclear = rows whose count isn't a whole number, read as 1.
+export function readFile(name, source) {
   if (!/\.csv$/i.test(name)) {
-    return source.replace(/^\ufeff/, "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const lines = source.replace(/^\ufeff/, "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    return { lines, zero: 0, unclear: 0 };
   }
   const rows = parseCsv(source);
-  if (!rows.length) return [];
-  const header = rows[0].map((h) => h.trim().toLowerCase());
-  const textColumn = header.findIndex((h) => TEXT_HEADERS.includes(h));
-  const countColumn = header.findIndex((h) => COUNT_HEADERS.includes(h));
-  const body = textColumn >= 0 ? rows.slice(1) : rows;
-  return body.map((r) => {
-    const text = (r[Math.max(0, textColumn)] ?? "").replace(/\s+/g, " ").trim();
-    const count = textColumn >= 0 && countColumn >= 0 ? Number(r[countColumn]) : 1;
-    return text && Number.isInteger(count) && count > 1 && count <= MAX_COUNT ? `${text} x${count}` : text;
-  }).filter(Boolean);
+  const header = (rows[0] ?? []).map((h) => h.trim());
+  let column = header.findIndex((h) => TEXT_HEADER.test(h) && !NOT_TEXT_HEADER.test(h));
+  const hasHeader = column >= 0;
+  const countColumn = hasHeader ? header.findIndex((h, i) => i !== column && COUNT_HEADER.test(h)) : -1;
+  if (!hasHeader) {                            // no known heading: use the column with the most text
+    const size = (i) => rows.reduce((n, r) => n + (r[i] ?? "").replace(/[^\p{L}]/gu, "").length, 0);
+    column = header.reduce((best, _, i) => (size(i) > size(best) ? i : best), 0);
+  }
+  const result = { lines: [], zero: 0, unclear: 0 };
+  for (const r of hasHeader ? rows.slice(1) : rows) {
+    const text = (r[column] ?? "").replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    const written = countColumn < 0 ? "" : (r[countColumn] ?? "").trim();
+    const count = written === "" ? null : Number(written);
+    if (count === 0) { result.zero++; continue; }
+    const valid = count !== null && Number.isInteger(count) && count > 0 && count <= MAX_COUNT;
+    if (count !== null && !valid) result.unclear++;
+    result.lines.push(valid ? `${text} x${count}` : text);
+  }
+  return result;
 }
 
 // Quote every cell, and defuse cells a spreadsheet would run as a formula.

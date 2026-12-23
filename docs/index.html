@@ -47,13 +47,20 @@
   .scroll { overflow-x: auto; } table { border-collapse: collapse; margin-bottom: .75rem; font-variant-numeric: tabular-nums; }
   th, td { text-align: left; padding: .25rem 1.25rem .25rem 0; border-bottom: 1px solid var(--line); }
   button.small { padding: .4rem .75rem; } .why { margin: .6rem 0 0; font-size: .95rem; }
+  .none { color: var(--soft); } #printed { display: none; }
   [hidden] { display: none !important; }
+  @media print {
+    :root { color-scheme: light; }
+    form, #results .row, .why, .probs, .about { display: none !important; }
+    #printed { display: block; } h1 { font-size: 0; } h1::after { content: "Inspection report"; font-size: 1.5rem; }
+    main { max-width: none; padding: 0; } main > .intro { display: none; } #results li { break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
 <main>
   <h1>How serious is this defect?</h1>
-  <p>Describe a product defect the way an inspector would. A small fine-tuned model sorts it into
+  <p class="intro">Describe a product defect the way an inspector would. A small fine-tuned model sorts it into
     critical, major or minor, and a sampling table gives the shipment result. It runs in your browser, so what you type is not sent anywhere.</p>
 
   <form id="form">
@@ -69,26 +76,31 @@ staple inside infant sleeve</textarea>
       <button type="button" id="open">Open a file</button>
       <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain" hidden>
       <button type="button" id="csv" hidden>Download CSV</button>
+      <button type="button" id="print" hidden>Print report</button>
       <span id="status" class="soft" role="status">Loading the model (about 25 MB, first visit only)…</span>
     </div>
   </form>
+  <p id="printed"></p>
   <section id="verdict" aria-live="polite" hidden></section>
   <ul id="results" aria-label="Results"></ul>
 
+  <div class="about">
   <h2>What the labels mean</h2>
   <ul class="plain">
     <li><span class="critical"><b>Critical</b></span>: could injure someone or breaks a safety rule.</li>
     <li><span class="major"><b>Major</b></span>: the customer would likely return it, or it can't be used or sold.</li>
     <li><span class="minor"><b>Minor</b></span>: below standard, but doesn't affect use.</li>
+    <li><span class="none"><b>Not a defect</b></span>: a passed check or other text. A person confirms these, and they don't count.</li>
   </ul>
 
   <h2>Don't use this for real safety decisions</h2>
-  <p>This is a portfolio demo trained on 366 made-up examples. On 90 new test descriptions it labeled 79 correctly.
-    It caught 24 of the 30 critical ones, sent 5 more to a human check, and missed 1 with no warning. It labels
-    anything you type, even if it isn't a defect. An unmarked result can also be wrong.</p>
+  <p>This is a portfolio demo trained on 520 made-up examples. On 80 new test descriptions it gave 54 of 60 defects
+    the right label and caught 19 of 20 critical ones. The other one was sent to a human check. It recognized 14 of
+    20 texts that weren't defects. An unmarked result can still be wrong.</p>
   <p>Pass or fail uses General Inspection Level II with acceptable quality limits of 0 for critical, 2.5 for major
     and 4.0 for minor. A real client may set different limits.</p>
   <p><a href="https://github.com/BontoJamesRod/defect-severity-finetune">Code, data and full results on GitHub</a></p>
+  </div>
 </main>
 
 <script type="module" src="./app.js"></script>

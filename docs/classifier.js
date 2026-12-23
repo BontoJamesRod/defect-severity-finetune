@@ -10,8 +10,10 @@ env.useBrowserCache = false;
 // Must be a path, not a full URL: the library skips local files for full URLs.
 env.localModelPath = new URL("./", import.meta.url).pathname;
 
-export const LABELS = ["critical", "major", "minor"];   // same order as src/common.py
-const CRITICAL = 0;
+import { mentionsHazard } from "./inspection.js";
+
+export const LABELS = ["critical", "major", "minor", "none"];   // same order as DEMO_LABELS in src/common.py
+const CRITICAL = 0, NONE = 3;
 const MAX_TOKENS = 64;                                   // same as src/finetune.py
 const MAX_EXPLAIN_WORDS = 25;
 
@@ -42,6 +44,8 @@ export async function classify(text) {
   let reason = "";
   // One word is too little to judge, however sure the model sounds.
   if (text.trim().split(/\s+/).length < 2) reason = "one word is too little to judge.";
+  else if (best === NONE) reason = "this doesn't read like a defect.";
+  else if (best !== CRITICAL && mentionsHazard(text, settings.hazard_words)) reason = "it mentions a possible danger.";
   else if (best !== CRITICAL && probs[CRITICAL] >= settings.critical_alarm) reason = "it could be critical.";
   else if (probs[best] < settings.review_threshold) reason = "the model is unsure.";
   return { text, label: LABELS[best], confidence: probs[best], probs, review: reason !== "", reason };
