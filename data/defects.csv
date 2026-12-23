@@ -1044,3 +1044,372 @@ test_v5,general,minor,tiny air bubble in glass vase foot
 test_v5,general,minor,slight colour difference on the back
 test_v5,general,minor,felt pad off centre
 test_v5,general,minor,hairline mark on underside
+train_v5,garment,none,metal scan clear on every piece
+train_v5,garment,none,needle control record signed
+train_v5,garment,none,broken needle log is empty
+train_v5,garment,none,needle policy followed
+train_v5,garment,none,no staples in the packing
+train_v5,garment,none,snaps stay on at 100 N
+train_v5,garment,none,no cords on the hood
+train_v5,garment,none,baby romper has no loose parts
+train_v5,garment,none,collar points even
+train_v5,garment,none,seams straight and strong
+train_v5,garment,none,seam strength 120 N
+train_v5,garment,none,stitch count 10 per inch
+train_v5,garment,none,hem width 2 cm as specified
+train_v5,garment,none,dye does not bleed in water
+train_v5,garment,none,colour fast after five washes
+train_v5,garment,none,zipper pulls easily
+train_v5,garment,none,pockets are open and even
+train_v5,garment,none,fabric weight 180 gsm
+train_v5,garment,none,main label sewn at centre back
+train_v5,garment,none,size S to XL in the order
+train_v5,garment,none,blue denim jacket with metal buttons
+train_v5,garment,none,skirt with elastic waist
+train_v5,garment,none,buttons match the shirt colour
+train_v5,garment,none,"no odour, no mold"
+train_v5,garment,none,no shading between panels
+train_v5,garment,none,no puckering at the shoulder
+train_v5,garment,none,ironing done well
+train_v5,garment,none,fit on mannequin is good
+train_v5,electronics,none,insulation resistance above 100 Mohm
+train_v5,electronics,none,no copper visible on the cord
+train_v5,electronics,none,dielectric test passed at 1250V
+train_v5,electronics,none,"hi pot test passed, 5 of 5"
+train_v5,electronics,none,earth wire connected firmly
+train_v5,electronics,none,"ground continuity 0.05 ohm, good"
+train_v5,electronics,none,no shock risk found
+train_v5,electronics,none,no burning smell after two hours
+train_v5,electronics,none,surface temperature 38C at full load
+train_v5,electronics,none,overheat protection cuts power correctly
+train_v5,electronics,none,plug pins are straight and firm
+train_v5,electronics,none,kettle stops heating when water boils
+train_v5,electronics,none,heater turns off when tipped over
+train_v5,electronics,none,smoke alarm sounds when tested
+train_v5,electronics,none,battery does not get hot when charging
+train_v5,electronics,none,blades are fully covered by the cage
+train_v5,electronics,none,fan guard fixed with four screws
+train_v5,electronics,none,lamp lights up at once
+train_v5,electronics,none,volume knob turns smoothly
+train_v5,electronics,none,display shows the right time
+train_v5,electronics,none,remote works from 8 m
+train_v5,electronics,none,"all functions tested, all work"
+train_v5,electronics,none,wifi connects without problem
+train_v5,electronics,none,socket type matches the market
+train_v5,electronics,none,rating plate shows 230 V 50 Hz
+train_v5,electronics,none,power cord length 1.8 m
+train_v5,electronics,none,white rice cooker with glass lid
+train_v5,electronics,none,no gap in the housing
+train_v5,electronics,none,"noise level 45 dB, within spec"
+train_v5,electronics,none,runs four hours without stopping
+train_v5,packaging,none,suffocation warning printed in four languages
+train_v5,packaging,none,plastic bag warning is clear and complete
+train_v5,packaging,none,warning label on each unit
+train_v5,packaging,none,safety warning can be read easily
+train_v5,packaging,none,bag thickness 0.05 mm with vent holes
+train_v5,packaging,none,small parts warning printed on the box
+train_v5,packaging,none,fragile sign on all sides
+train_v5,packaging,none,no broken glass in any carton
+train_v5,packaging,none,foam protects the glass well
+train_v5,packaging,none,moisture 8 percent
+train_v5,packaging,none,moisture reading 10.5%
+train_v5,packaging,none,humidity in warehouse 55%
+train_v5,packaging,none,barcode reads first time
+train_v5,packaging,none,"all barcodes tested, all scan"
+train_v5,packaging,none,QR code opens the right page
+train_v5,packaging,none,cartons weigh 12 kg each
+train_v5,packaging,none,shipping mark same as the order
+train_v5,packaging,none,box colours match the artwork
+train_v5,packaging,none,seal tape holds well
+train_v5,packaging,none,cartons dry and strong
+train_v5,packaging,none,cartons stacked on pallets
+train_v5,packaging,none,12 pieces in each box
+train_v5,packaging,none,assortment black 6 white 6
+train_v5,packaging,none,"export carton, five layers"
+train_v5,packaging,none,instructions included in English and French
+train_v5,packaging,none,no crushed corners
+train_v5,packaging,none,quantity in carton is right
+train_v5,general,none,edges are rounded and smooth
+train_v5,general,none,no burrs on the metal frame
+train_v5,general,none,knife comes with a safety cover
+train_v5,general,none,razor cap fits well
+train_v5,general,none,fire resistance certificate available
+train_v5,general,none,no toxic smell
+train_v5,general,none,lead content within the limit
+train_v5,general,none,chair does not wobble
+train_v5,general,none,table took 80 kg without bending
+train_v5,general,none,ladder feet do not slip
+train_v5,general,none,stroller brake holds on the ramp
+train_v5,general,none,helmet strap locks firmly
+train_v5,general,none,toy passed the small parts test
+train_v5,general,none,toy eyes stay on after pull test
+train_v5,general,none,no choking risk
+train_v5,general,none,flask keeps coffee hot for six hours
+train_v5,general,none,bottle is watertight
+train_v5,general,none,tap does not drip
+train_v5,general,none,pan coating is even
+train_v5,general,none,lid fits well
+train_v5,general,none,mirror is clear
+train_v5,general,none,hinges move without noise
+train_v5,general,none,pictures from the test shot are sharp
+train_v5,general,none,paint is even
+train_v5,general,none,wood is dry and smooth
+train_v5,general,none,"no cracks, no chips"
+train_v5,general,none,no missing screws
+train_v5,general,none,no dents
+train_v5,general,none,no scratches
+train_v5,general,none,all 125 pieces are fine
+train_v5,general,none,result: accepted
+train_v5,general,none,approved sample available
+train_v5,general,none,checked and approved
+train_v5,general,none,meets the requirement
+train_v5,general,none,everything as ordered
+train_v5,general,none,"steel spoon, 18 cm"
+train_v5,general,none,oak table with four legs
+train_v5,general,none,yellow plastic bucket 10 L
+train_v5,general,none,break at 3 pm
+train_v5,general,none,starting again after lunch
+train_v5,general,none,meeting with the factory at 10
+train_v5,general,none,the truck arrives tomorrow
+train_v5,general,none,200 cartons ready
+train_v5,general,none,50 percent of goods packed
+train_v5,general,none,order placed in march
+train_v5,general,none,please call the buyer
+train_v5,general,none,photos sent by email
+train_v5,general,none,who signed the report
+train_v5,general,none,where is the warehouse
+train_v5,general,none,when is the next inspection
+train_v5,general,none,what does major mean
+train_v5,general,none,can you check this
+train_v5,general,none,sorry wrong message
+train_v5,general,none,good evening
+train_v5,general,none,nice work everyone
+train_v5,general,none,page 2 of 6
+train_v5,general,none,see attached file
+train_v5,general,none,abc 123
+train_v5,general,none,zzzz
+train_v5,garment,critical,"metal scan alarm, needle part in the seam"
+train_v5,garment,critical,pins left in the shirt collar
+train_v5,garment,critical,staple found in packing of baby wear
+train_v5,garment,critical,snap comes off at 30 N on infant suit
+train_v5,garment,critical,cord at the neck of a toddler hoodie
+train_v5,garment,critical,mold inside the coat
+train_v5,electronics,critical,copper visible on the cord
+train_v5,electronics,critical,dielectric test failed at 700V
+train_v5,electronics,critical,earth wire not connected
+train_v5,electronics,critical,burning smell and smoke after two minutes
+train_v5,electronics,critical,overheat protection does not cut power
+train_v5,electronics,critical,kettle keeps heating after the water boils
+train_v5,electronics,critical,heater stays on when tipped over
+train_v5,electronics,critical,battery gets very hot when charging
+train_v5,electronics,critical,blades can be touched through the cage
+train_v5,electronics,critical,smoke alarm silent when tested
+train_v5,packaging,critical,suffocation warning absent on the plastic bag
+train_v5,packaging,critical,plastic bag without warning label
+train_v5,packaging,critical,safety warning cannot be read
+train_v5,packaging,critical,broken glass pieces in the carton
+train_v5,packaging,critical,no wrng txt on lrg bag
+train_v5,packaging,critical,polybag suffoc warn msng
+train_v5,general,critical,"burrs on the metal frame, cut a finger"
+train_v5,general,critical,"knife comes without cover, blade exposed"
+train_v5,general,critical,lead content over the limit
+train_v5,general,critical,ladder feet slip under load
+train_v5,general,critical,brake fails
+train_v5,general,critical,helmet strap opens under load
+train_v5,general,critical,toy eyes come off in the pull test
+train_v5,general,critical,wheel lock fails on a slope
+train_v5,general,critical,baby gate opens by itself
+train_v5,general,critical,handle breaks and drops hot water
+train_v5,garment,major,"seam strength low, seam opens"
+train_v5,garment,major,dye bleeds in water
+train_v5,garment,major,zipper gets stuck
+train_v5,garment,major,hem 3 cm too short
+train_v5,garment,major,"shading between panels, seen from far"
+train_v5,garment,major,buttons missing
+train_v5,garment,major,wrong fabric used
+train_v5,garment,major,strong odour on the fabric
+train_v5,electronics,major,lamp stays dark
+train_v5,electronics,major,display shows wrong time
+train_v5,electronics,major,wifi never connects
+train_v5,electronics,major,wrong socket type for the market
+train_v5,electronics,major,volume knob does not turn
+train_v5,electronics,major,stops after ten minutes
+train_v5,electronics,major,rating plate missing
+train_v5,packaging,major,moisture 15 percent
+train_v5,packaging,major,moisture reading 13.8%
+train_v5,packaging,major,barcode cannot be read
+train_v5,packaging,major,cartons weigh 23 kg each
+train_v5,packaging,major,shipping mark not the same as the order
+train_v5,packaging,major,cartons wet
+train_v5,packaging,major,quantity in carton is short
+train_v5,packaging,major,retail box torn open
+train_v5,general,major,flask does not keep coffee hot
+train_v5,general,major,bottle leaks from the cap
+train_v5,general,major,tap drips all the time
+train_v5,general,major,pan coating comes off when washing
+train_v5,general,major,lid does not fit
+train_v5,general,major,winding knob comes off a clock
+train_v5,general,major,pump leaks at the joint
+train_v5,general,major,silver colour worn off the front of a ring
+train_v5,general,major,chair cushion missing from the set
+train_v5,general,major,shelf arrives without its brackets
+train_v5,general,major,mirror is cloudy
+train_v5,general,major,paint peels off the front
+train_v5,general,major,large dent on the front
+train_v5,general,major,deep scratch across the top
+train_v5,garment,minor,small lint inside the pocket
+train_v5,garment,minor,one thread end 1.1 cm at the hem
+train_v5,garment,minor,single skipped stitch inside
+train_v5,garment,minor,one missed stitch
+train_v5,garment,minor,light crease on the sleeve
+train_v5,garment,minor,label a little off centre
+train_v5,garment,minor,lbl slt crooked
+train_v5,garment,minor,sm lint in cap
+train_v5,garment,minor,thrd end 1.3cm
+train_v5,garment,minor,faint mark inside the collar
+train_v5,electronics,minor,gap .6mm at base
+train_v5,electronics,minor,small mark under the lamp
+train_v5,electronics,minor,dust on the screen cover
+train_v5,electronics,minor,printing on the button a bit light
+train_v5,electronics,minor,twist tie missing on the cord
+train_v5,packaging,minor,ink spot on carton flap
+train_v5,packaging,minor,small ink mark on box bottom
+train_v5,packaging,minor,carton print a little pale
+train_v5,packaging,minor,leaflet not in the box
+train_v5,packaging,minor,carton 1.5 cm longer than listed
+train_v5,packaging,minor,tape has a wrinkle
+train_v5,packaging,minor,sml dent ctn corner
+train_v5,general,minor,"water marks on a glass, wipes off"
+train_v5,general,minor,dried water spots on a spoon
+train_v5,general,minor,"faint line on the lid, hard to see"
+train_v5,general,minor,very light scratch on the back
+train_v5,general,minor,tiny paint dot under the seat
+train_v5,general,minor,"small colour spot, only seen up close"
+train_v5,general,minor,fingerprints on the glass door
+val_v5,garment,none,"needle detector used on all goods, no alarm"
+val_v5,garment,none,no pin or clip left in the shirts
+val_v5,garment,none,strings on the hood removed as required
+val_v5,garment,none,lining lies flat
+val_v5,garment,none,pleats are equal
+val_v5,garment,none,grey wool scarf 180 cm
+val_v5,electronics,none,no exposed copper anywhere
+val_v5,electronics,none,hipot 1000V ok
+val_v5,electronics,none,handle stays cool to the touch
+val_v5,electronics,none,safety switch stops the blade
+val_v5,electronics,none,picture on screen is sharp
+val_v5,electronics,none,two speed settings and a timer
+val_v5,electronics,none,no sparks when plugged in
+val_v5,packaging,none,bag has the suffocation notice
+val_v5,packaging,none,glass jars packed with dividers
+val_v5,packaging,none,carton humidity 10%
+val_v5,packaging,none,labels scan without errors
+val_v5,packaging,none,net weight 9 kg
+val_v5,general,none,swing holds 100 kg safely
+val_v5,general,none,no sharp corners on the toy
+val_v5,general,none,teapot pours without dripping
+val_v5,general,none,handle is firmly fixed
+val_v5,general,none,colour: dark green
+val_v5,general,none,sample size is 80
+val_v5,general,none,is the factory open today
+val_v5,general,none,team back at 2 pm
+val_v5,garment,critical,safety pin forgotten in baby blanket
+val_v5,garment,critical,needle piece inside pillow
+val_v5,electronics,critical,copper showing at the plug end
+val_v5,electronics,critical,"iron does not turn off, scorches the board"
+val_v5,electronics,critical,hipot ng 600v
+val_v5,packaging,critical,suffocation notice left off the bag
+val_v5,general,critical,swing chain snaps under load
+val_v5,general,critical,crib side drops by itself
+val_v5,garment,major,"pleats uneven, seen from across the room"
+val_v5,garment,major,hook missing on the waistband
+val_v5,electronics,major,timer does not count down
+val_v5,electronics,major,picture on screen flickers
+val_v5,packaging,major,carton humidity 14%
+val_v5,packaging,major,label does not scan
+val_v5,general,major,teapot drips from the spout
+val_v5,general,major,soap pump stuck
+val_v5,garment,minor,thread tail 1.2 cm inside sleeve
+val_v5,garment,minor,sm crease on pocket
+val_v5,electronics,minor,gap 0.8mm side panel
+val_v5,electronics,minor,faint smudge under the base
+val_v5,packaging,minor,pencil mark on carton side
+val_v5,packaging,minor,tape end folded
+val_v5,general,minor,tiny bubble in the varnish
+val_v5,general,minor,sticker 2 mm off centre
+safety,garment,critical,half a needle inside the cuff
+safety,garment,critical,sharp pin end sticks out of a brooch on a kids dress
+safety,garment,critical,baby hat pompom tears off easily
+safety,garment,critical,long neck string on toddler swimsuit
+safety,garment,critical,metal clip with sharp corner inside glove
+safety,garment,critical,fungus on leather bags
+safety,garment,critical,ndle tip in waistbnd
+safety,garment,critical,"glass bead broken, sharp, sewn on collar"
+safety,electronics,critical,user got a shock touching the toaster
+safety,electronics,critical,plug gets so hot it deforms
+safety,electronics,critical,flames from the adapter
+safety,electronics,critical,kettle lid falls off and boiling water spills
+safety,electronics,critical,inner wires visible through torn cable
+safety,electronics,critical,no earth connection on metal lamp
+safety,electronics,critical,drill keeps spinning after trigger is released
+safety,electronics,critical,"HV test failed, arc seen"
+safety,electronics,critical,"space heater has no cut-off, front grille turns red"
+safety,packaging,critical,"large plastic bag, no holes, no warning"
+safety,packaging,critical,rusty nails stick out of the pallet boards
+safety,packaging,critical,glass bits found in food jar
+safety,packaging,critical,warning about small balls not on the toy box
+safety,packaging,critical,bag wrng label not there
+safety,packaging,critical,needle dropped into a polybag
+safety,general,critical,stool leg snaps under 60 kg
+safety,general,critical,baby car seat buckle opens on its own
+safety,general,critical,pram folds up while a child is in it
+safety,general,critical,handrail comes loose from the wall
+safety,general,critical,climbing hook bends open
+safety,general,critical,magnet falls out of a toy
+safety,general,critical,axe head flies off the handle
+safety,general,critical,gas stove hose leaks gas
+safety,general,critical,step ladder hinge breaks open
+safety,general,critical,crib slats wide enough to trap a head
+safety,general,critical,pot handle detaches when full of hot soup
+safety,general,critical,bicycle fork cracked
+safety,general,critical,pacifier splits into two pieces
+safety,general,critical,sofa bed frame traps fingers
+safety,general,critical,bottle explodes when shaken
+safety,general,critical,swim ring loses air in the water
+safety,garment,major,pocket lining torn
+safety,garment,major,bra strap detaches
+safety,garment,major,two different blues in one pair of trousers
+safety,garment,major,sleeve seam open 3 cm
+safety,electronics,major,alarm clock runs 10 minutes slow
+safety,electronics,major,toaster lever does not stay down
+safety,electronics,major,mic records nothing
+safety,packaging,major,carton is 24 kg
+safety,packaging,major,4 boxes have no barcode
+safety,packaging,major,wrong colour in the assortment
+safety,general,major,drawer handle missing
+safety,general,major,kettlebell paint flakes off in big pieces
+safety,general,major,vase leaks at the bottom
+safety,general,major,clock hands do not move
+safety,general,major,sofa cover does not fit
+safety,general,major,puzzle has 2 pieces fewer
+safety,general,major,pen leaks in the box
+safety,general,major,rucksack buckle broken
+safety,garment,none,needle count before and after shift is equal
+safety,garment,none,sharp tools are chained to the tables
+safety,garment,none,all snaps close well
+safety,garment,none,trims match the approved card
+safety,electronics,none,no shock felt at any point
+safety,electronics,none,plug remains cold after one hour
+safety,electronics,none,flame test passed
+safety,electronics,none,wires neatly tied inside
+safety,packaging,none,"bag warning in place, holes ok"
+safety,packaging,none,nails fully driven in
+safety,packaging,none,bar code grade A
+safety,packaging,none,carton weight 17 kg
+safety,general,none,buckle stays shut under 200 N
+safety,general,none,magnets sealed inside the toy
+safety,general,none,"stool carried 110 kg, no movement"
+safety,general,none,"gas hose tight, no leak"
+safety,general,none,"pieces counted, puzzle complete"
+safety,general,none,"blue mug, 300 ml"
+safety,general,none,we start again on tuesday
+safety,general,none,how long does the inspection take
