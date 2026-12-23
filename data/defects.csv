@@ -944,3 +944,103 @@ train_v4,packaging,minor,"wrinkled bag"
 train_v4,general,minor,"tiny mark"
 train_v4,general,minor,"small scuff"
 train_v4,general,minor,"not visible unless very close, faint line"
+test_v5,garment,none,"needle log complete, all pieces accounted for"
+test_v5,garment,none,buttons survived 90 N pull
+test_v5,garment,none,hem stitching neat all around
+test_v5,garment,none,"wash test done, colour did not run"
+test_v5,garment,none,drawstring length within the child safety limit
+test_v5,garment,none,cuffs match left and right
+test_v5,garment,none,elastic recovers well after stretching
+test_v5,garment,none,"polo shirt, short sleeve, 3 buttons"
+test_v5,garment,none,no pilling after 5000 rubs
+test_v5,garment,none,fibre content label agrees with the order
+test_v5,electronics,none,live parts cannot be touched with the test finger
+test_v5,electronics,none,thermal cutoff works at 130C
+test_v5,electronics,none,charger stays cool during 4 hour run
+test_v5,electronics,none,hipot 1500V 60s passed
+test_v5,electronics,none,speaker sound is clear
+test_v5,electronics,none,screen has no dead pixels
+test_v5,electronics,none,earth continuity good on all samples
+test_v5,electronics,none,motor starts at first try
+test_v5,electronics,none,bluetooth pairs within 3 seconds
+test_v5,electronics,none,silver hair dryer with foldable handle
+test_v5,packaging,none,choking hazard label is on the box
+test_v5,packaging,none,air holes punched in every bag
+test_v5,packaging,none,carton mark agrees with PO
+test_v5,packaging,none,inner boxes fit snugly
+test_v5,packaging,none,pallets wrapped and dry
+test_v5,packaging,none,gross weight 14.2 kg
+test_v5,packaging,none,no torn cartons
+test_v5,packaging,none,"mixed sizes, 6 per inner"
+test_v5,general,none,"glass panel tempered, certificate seen"
+test_v5,general,none,stool stable at 150 kg load
+test_v5,general,none,paint lead test below limit
+test_v5,general,none,blade guard locks in place
+test_v5,general,none,water bottle holds water without leaking
+test_v5,general,none,no rust anywhere
+test_v5,general,none,surface finish smooth
+test_v5,general,none,all screws tight
+test_v5,general,none,inspection starts at 9 am
+test_v5,general,none,please resend the packing list
+test_v5,general,none,who is the inspector today
+test_v5,general,none,container leaves friday
+test_v5,garment,critical,needle point stuck in quilted lining
+test_v5,garment,critical,baby bodysuit snap pulls off at 40 N
+test_v5,garment,critical,hood cord with toggle on girls jacket age 4
+test_v5,garment,critical,tack pin left under collar
+test_v5,garment,critical,mold growing on wool coats
+test_v5,electronics,critical,hipot fail at 900V
+test_v5,electronics,critical,heater cable melts at the plug
+test_v5,electronics,critical,bare conductor visible near switch
+test_v5,electronics,critical,"blender runs with lid off, blade reachable"
+test_v5,electronics,critical,power bank swells and gets very hot
+test_v5,packaging,critical,polybag has no holes and no warning text
+test_v5,packaging,critical,glass splinters among the jars
+test_v5,packaging,critical,nail sticking out of display crate
+test_v5,packaging,critical,sffctn wrng missing on polybag
+test_v5,general,critical,bunk bed ladder snaps under a child
+test_v5,general,critical,bike brake cable detaches
+test_v5,general,critical,"toy car wheel comes off, fits small parts cylinder"
+test_v5,general,critical,burr on scissors handle cuts the hand
+test_v5,general,critical,high chair strap does not hold
+test_v5,general,critical,candle holder cracks and spills hot wax
+test_v5,garment,major,pocket sewn shut
+test_v5,garment,major,left sleeve 3 cm longer than right
+test_v5,garment,major,dye rubs off onto skin
+test_v5,garment,major,button hole not cut open
+test_v5,garment,major,"wrong size label, L marked as S"
+test_v5,garment,major,brn stain 2cm frt
+test_v5,electronics,major,remote does not pair
+test_v5,electronics,major,display stays blank
+test_v5,electronics,major,fan speed 3 same as speed 1
+test_v5,electronics,major,"charging port loose, no charging"
+test_v5,electronics,major,spkr no sound
+test_v5,packaging,major,5 pieces short in carton 12
+test_v5,packaging,major,wrong barcode on retail box
+test_v5,packaging,major,carton soaked through
+test_v5,packaging,major,instruction sheet for another model
+test_v5,general,major,umbrella does not open
+test_v5,general,major,lunch box lid leaks
+test_v5,general,major,drawer stuck halfway
+test_v5,general,major,mirror cracked across the middle
+test_v5,general,major,stapler jams on every press
+test_v5,garment,minor,thread end 1 cm at pocket
+test_v5,garment,minor,slight crease on back panel
+test_v5,garment,minor,faint chalk line inside waistband
+test_v5,garment,minor,spare button bag slightly wrinkled
+test_v5,garment,minor,sml lint on slv
+test_v5,electronics,minor,tiny scuff on battery cover
+test_v5,electronics,minor,logo print slightly faded
+test_v5,electronics,minor,dust speck on casing
+test_v5,electronics,minor,cable tie colour differs
+test_v5,electronics,minor,fingerprint on screen film
+test_v5,packaging,minor,tape slightly crooked on carton
+test_v5,packaging,minor,small dent on outer carton corner
+test_v5,packaging,minor,shipping mark a bit blurred but readable
+test_v5,packaging,minor,tissue paper creased
+test_v5,packaging,minor,ctn lbl slt tilted
+test_v5,general,minor,small paint drip under the base
+test_v5,general,minor,tiny air bubble in glass vase foot
+test_v5,general,minor,slight colour difference on the back
+test_v5,general,minor,felt pad off centre
+test_v5,general,minor,hairline mark on underside
