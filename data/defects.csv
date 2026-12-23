@@ -1049,7 +1049,6 @@ train_v5,garment,none,needle control record signed
 train_v5,garment,none,broken needle log is empty
 train_v5,garment,none,needle policy followed
 train_v5,garment,none,no staples in the packing
-train_v5,garment,none,snaps stay on at 100 N
 train_v5,garment,none,no cords on the hood
 train_v5,garment,none,baby romper has no loose parts
 train_v5,garment,none,collar points even
@@ -1074,8 +1073,6 @@ train_v5,garment,none,ironing done well
 train_v5,garment,none,fit on mannequin is good
 train_v5,electronics,none,insulation resistance above 100 Mohm
 train_v5,electronics,none,no copper visible on the cord
-train_v5,electronics,none,dielectric test passed at 1250V
-train_v5,electronics,none,"hi pot test passed, 5 of 5"
 train_v5,electronics,none,earth wire connected firmly
 train_v5,electronics,none,"ground continuity 0.05 ohm, good"
 train_v5,electronics,none,no shock risk found
@@ -1103,11 +1100,9 @@ train_v5,electronics,none,no gap in the housing
 train_v5,electronics,none,"noise level 45 dB, within spec"
 train_v5,electronics,none,runs four hours without stopping
 train_v5,packaging,none,suffocation warning printed in four languages
-train_v5,packaging,none,plastic bag warning is clear and complete
 train_v5,packaging,none,warning label on each unit
 train_v5,packaging,none,safety warning can be read easily
 train_v5,packaging,none,bag thickness 0.05 mm with vent holes
-train_v5,packaging,none,small parts warning printed on the box
 train_v5,packaging,none,fragile sign on all sides
 train_v5,packaging,none,no broken glass in any carton
 train_v5,packaging,none,foam protects the glass well
@@ -1117,7 +1112,6 @@ train_v5,packaging,none,humidity in warehouse 55%
 train_v5,packaging,none,barcode reads first time
 train_v5,packaging,none,"all barcodes tested, all scan"
 train_v5,packaging,none,QR code opens the right page
-train_v5,packaging,none,cartons weigh 12 kg each
 train_v5,packaging,none,shipping mark same as the order
 train_v5,packaging,none,box colours match the artwork
 train_v5,packaging,none,seal tape holds well
@@ -1128,7 +1122,6 @@ train_v5,packaging,none,assortment black 6 white 6
 train_v5,packaging,none,"export carton, five layers"
 train_v5,packaging,none,instructions included in English and French
 train_v5,packaging,none,no crushed corners
-train_v5,packaging,none,quantity in carton is right
 train_v5,general,none,edges are rounded and smooth
 train_v5,general,none,no burrs on the metal frame
 train_v5,general,none,knife comes with a safety cover
@@ -1141,7 +1134,6 @@ train_v5,general,none,table took 80 kg without bending
 train_v5,general,none,ladder feet do not slip
 train_v5,general,none,stroller brake holds on the ramp
 train_v5,general,none,helmet strap locks firmly
-train_v5,general,none,toy passed the small parts test
 train_v5,general,none,toy eyes stay on after pull test
 train_v5,general,none,no choking risk
 train_v5,general,none,flask keeps coffee hot for six hours
@@ -1204,8 +1196,6 @@ train_v5,electronics,critical,heater stays on when tipped over
 train_v5,electronics,critical,battery gets very hot when charging
 train_v5,electronics,critical,blades can be touched through the cage
 train_v5,electronics,critical,smoke alarm silent when tested
-train_v5,packaging,critical,suffocation warning absent on the plastic bag
-train_v5,packaging,critical,plastic bag without warning label
 train_v5,packaging,critical,safety warning cannot be read
 train_v5,packaging,critical,broken glass pieces in the carton
 train_v5,packaging,critical,no wrng txt on lrg bag
@@ -1238,16 +1228,13 @@ train_v5,electronics,major,rating plate missing
 train_v5,packaging,major,moisture 15 percent
 train_v5,packaging,major,moisture reading 13.8%
 train_v5,packaging,major,barcode cannot be read
-train_v5,packaging,major,cartons weigh 23 kg each
 train_v5,packaging,major,shipping mark not the same as the order
 train_v5,packaging,major,cartons wet
-train_v5,packaging,major,quantity in carton is short
 train_v5,packaging,major,retail box torn open
 train_v5,general,major,flask does not keep coffee hot
 train_v5,general,major,bottle leaks from the cap
 train_v5,general,major,tap drips all the time
 train_v5,general,major,pan coating comes off when washing
-train_v5,general,major,lid does not fit
 train_v5,general,major,winding knob comes off a clock
 train_v5,general,major,pump leaks at the joint
 train_v5,general,major,silver colour worn off the front of a ring
@@ -1413,3 +1400,69 @@ safety,general,none,"pieces counted, puzzle complete"
 safety,general,none,"blue mug, 300 ml"
 safety,general,none,we start again on tuesday
 safety,general,none,how long does the inspection take
+train_v5,garment,critical,broken needle in the lining of a coat
+train_v5,garment,critical,needle point in the pillow seam
+train_v5,garment,critical,ndl pc in collar
+train_v5,garment,critical,staple in the toe of a sock
+train_v5,garment,critical,sharp zip end scratches skin
+train_v5,garment,critical,button comes off baby cardigan
+train_v5,garment,critical,bow falls off infant headband
+train_v5,garment,critical,drawcord with knots on kids hood
+train_v5,garment,critical,neck cord on girls dress
+train_v5,garment,critical,wire pokes out of the bra
+train_v5,garment,critical,mildew on shoes
+train_v5,electronics,critical,gives a shock when touched
+train_v5,electronics,critical,electric shock from the housing
+train_v5,electronics,critical,plug melts
+train_v5,electronics,critical,adapter burns
+train_v5,electronics,critical,fire inside the oven control
+train_v5,electronics,critical,insulation cracked near the plug
+train_v5,electronics,critical,"insul crkd, live wire"
+train_v5,electronics,critical,gnd wire loose
+train_v5,electronics,critical,"hipot fail, arc"
+train_v5,electronics,critical,"does not stop when switched off, blade keeps turning"
+train_v5,electronics,critical,lid opens while the blades spin
+train_v5,electronics,critical,battery leaking
+train_v5,electronics,critical,battery bursts
+train_v5,electronics,critical,hot steam escapes from the handle side
+train_v5,packaging,critical,suffocation text not there
+train_v5,packaging,critical,suff. wrng miss
+train_v5,packaging,critical,nail points out of the crate
+train_v5,packaging,critical,sharp staples stick out of the carton
+train_v5,packaging,critical,"broken bottle, glass in box"
+train_v5,general,critical,seat breaks when used
+train_v5,general,critical,bench gives way under a person
+train_v5,general,critical,hammock rope tears under load
+train_v5,general,critical,folding table falls down on its own
+train_v5,general,critical,handle comes off a full pan
+train_v5,general,critical,shelf falls off the wall
+train_v5,general,critical,swing seat cracks and drops
+train_v5,general,critical,safety belt does not lock
+train_v5,general,critical,child seat belt opens by itself
+train_v5,general,critical,harness clip slips under load
+train_v5,general,critical,scooter handlebar comes loose while riding
+train_v5,general,critical,bike pedal breaks off while riding
+train_v5,general,critical,wheel falls off the pram
+train_v5,general,critical,stroller closes by itself
+train_v5,general,critical,"rattle breaks open, small beads come out"
+train_v5,general,critical,teether breaks into pieces
+train_v5,general,critical,sharp point on the toy
+train_v5,general,critical,knife slips out of its handle
+train_v5,general,critical,hammer head comes off
+train_v5,general,critical,exercise band snaps back into the face
+train_v5,general,critical,helmet shell cracks
+train_v5,general,major,"table leg shorter than the others, wobbles"
+train_v5,general,major,drawer does not open
+train_v5,general,major,clock stopped
+train_v5,general,major,bowl leaks
+train_v5,general,major,knob missing
+train_v5,general,major,lid does not close
+train_v5,general,major,ring too small for the size mark
+train_v5,general,major,bag strap torn
+train_v5,electronics,major,switch does nothing
+train_v5,electronics,major,sound is distorted
+train_v5,electronics,major,screen has a line across
+train_v5,electronics,major,usb port does not charge
+train_v5,garment,major,strap torn off
+train_v5,garment,major,two shades in one shirt
+train_v5,garment,major,stn 3cm on back

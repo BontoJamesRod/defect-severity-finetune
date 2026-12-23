@@ -23,7 +23,7 @@ from onnxruntime.quantization import QuantType, quantize_dynamic
 from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from common import (DEMO_LABELS, DEMO_TRAIN_SETS, DEMO_VAL_SETS, HAZARD_WORDS, LABELS, ROOT,
+from common import (DEMO_LABELS, DEMO_TEST_SETS, DEMO_TRAIN_SETS, DEMO_VAL_SETS, HAZARD_WORDS, LABELS, ROOT,
                     TEST_SETS, load_split, mentions_hazard, metrics)
 from finetune import MAX_LEN, train
 
@@ -31,12 +31,15 @@ SEEDS = [0, 1, 2]
 MODELS = ROOT / "models"
 SITE_MODEL = ROOT / "docs" / "model"
 MAX_ACCEPTED_ERROR = 0.05   # of the answers shown as confident, at most 5% wrong on validation
+CRITICAL_WEIGHT = 1.0       # above 1, a mistake on a critical defect costs more (tried in reports/version5.md)
+MIN_THRESHOLD = 0.90        # retraining may not make the page ask for fewer checks than this
 MIN_CRITICAL_ALARM = 0.05   # never flag a chance of critical below this: too many false alarms
 
 
 def train_seed(seed: int) -> tuple[int, float]:
     torch.set_num_threads(max(1, (os.cpu_count() or 4) // (2 * len(SEEDS))))
-    r = train("full", seed, 5e-5, DEMO_TRAIN_SETS, val_splits=DEMO_VAL_SETS, labels=DEMO_LABELS)
+    r = train("full", seed, 5e-5, DEMO_TRAIN_SETS, val_splits=DEMO_VAL_SETS, labels=DEMO_LABELS,
+              critical_weight=CRITICAL_WEIGHT)
     r["model"].save_pretrained(MODELS / f"seed{seed}")
     r["tokenizer"].save_pretrained(MODELS / f"seed{seed}")
     return seed, r["val_f1"]
@@ -164,7 +167,7 @@ def main() -> None:
     # that gets a severity costs a little time, not safety. ("none" always goes to a person.)
     none = DEMO_LABELS.index("none")
     severity = (vy != none) & (vp.argmax(1) != none)
-    threshold = review_threshold(vp[severity], vy[severity])
+    threshold = max(MIN_THRESHOLD, review_threshold(vp[severity], vy[severity]))
     alarm = critical_alarm(vp, vy, hazards(vt), threshold)
     (ROOT / "docs" / "settings.json").write_text(
         json.dumps({"review_threshold": threshold, "critical_alarm": alarm,
@@ -186,7 +189,7 @@ def main() -> None:
              "Non-defects recognized | Defects sent to review | Wrong with no flag | Same label as before export |",
              "|---|---|---|---|---|---|---|---|"]
     mistakes = []
-    for s in DEMO_VAL_SETS + TEST_SETS + ["final"]:
+    for s in DEMO_VAL_SETS + TEST_SETS + DEMO_TEST_SETS:
         texts, y = load_split(s)
         p = exported.proba(texts)
         flagged = needs_review(p, hazards(texts), threshold, alarm)

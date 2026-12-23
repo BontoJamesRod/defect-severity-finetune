@@ -50,13 +50,17 @@ Measured on `final`: 80 examples committed before any training on non-defects ([
 
 Not everything improved: on the older `fresh` set, version 4 labels 73 of 90 correctly, against 79 for version 3, though it catches more critical defects (26 against 24 of 30). The hazard list was added after I had read the `final` results once, so its flag counts may be slightly generous.
 
+**They were.** I then wrote two more test sets, 177 examples the live model had never seen. It labels 138 correctly, catches 51 of 59 critical defects and **misses 4 with no warning**. The zero in the table above was partly luck.
+
+**Version 5 was trained and not published.** It gets more labels right (151 of those 177), but it failed a rule I had committed before training: on the `safety` set it had to catch at least as many critical defects as the live model, and it caught 34 against 36 of 39. The full comparison is in [`reports/version5.md`](reports/version5.md).
+
 **Small without changing the answers.** Weights are stored in 8 bits (91 MB down to 25 MB) but calculated in normal precision. The common shortcut also calculates in 8 bits, and in version 2 it changed 4 of 90 validation labels.
 
 The base model is [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache 2.0). The copy in `docs/model` is modified: fine-tuned on this project's data and compressed.
 
 ## The data
 
-945 made-up defect descriptions, written and labeled with an AI assistant (Claude) following a written rubric ([`data/rubric.md`](data/rubric.md)). The rubric is based on the severity rules in the QC Inspection Assistant's documents.
+1,467 made-up defect descriptions, written and labeled with an AI assistant (Claude) following a written rubric ([`data/rubric.md`](data/rubric.md)). The rubric is based on the severity rules in the QC Inspection Assistant's documents.
 
 | Split | Size | What it is for |
 |---|---|---|
@@ -71,6 +75,9 @@ The base model is [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformer
 | holdout | 45 | Shorthand plus instruments, car accessories, holiday decor, bathroom items |
 | **fresh** | 90 | Shorthand plus power tools, eyewear, mobility aids, drinkware, aquariums. Committed before any version 3 training |
 | **final** | 80 | 60 defects (watches, cameras, bicycles, mattresses, shorthand) and 20 non-defects. Committed before any version 4 training |
+| train_v5, val_v5 | 345 | Training and validation for version 5, which was not published |
+| **test_v5** | 100 | 60 defects and 40 non-defects. Committed before any version 5 training |
+| **safety** | 77 | 39 critical, 18 major, 20 non-defects. Committed before the second round of version 5 |
 
 Every evaluation set has the same number of examples per class. Tests check for duplicates, near-copies of training text and product overlap.
 
@@ -78,7 +85,8 @@ Every evaluation set has the same number of examples per class. Tests check for 
 
 - **A good score can be a lucky test set. It happened to me twice.** Version 1 reported 93–98% of critical defects caught; a fresh holdout said 78%. Version 2 reported 0.91 macro-F1 on that 45-example holdout; 90 new examples said 0.77. Each time I looked at a test set's mistakes, it stopped being a fair test.
 - **More varied examples helped more than a clever trick.** I compared four recipes ([`reports/recipes.md`](reports/recipes.md)). 156 more examples raised fresh macro-F1 from 0.77 to 0.84. Randomly shortening words helped the small dataset (0.82) but added nothing on top of the new examples.
-- **A model that knows when to ask is safer than a slightly better model.** Across the five test sets, the demo model alone misses 8 of 95 critical defects. With the alarms, none goes unnoticed.
+- **A model that knows when to ask is safer than a slightly better model.** Across all seven test sets, the demo model alone misses 16 of 154 critical defects. With the alarms, 4 go unnoticed.
+- **Write the publish rule before training.** Version 5 had a better average score, and it was tempting to publish it. The rule, written first, said no.
 - **Test with input that shouldn't be there.** Every test set held only defects, so for three versions no score showed that the model called good news critical.
 - **A validation set has to look like real input.** In version 1, validation used only clean wording and picked the wrong model. Adding `val_shift` fixed that.
 - **Fine-tuning beats a frozen model, but not by much.** On `fresh`, the same MiniLM with frozen weights reached 0.79, against 0.84 when all its weights could adapt.
@@ -114,7 +122,7 @@ python -m http.server 8600 --bind 127.0.0.1 --directory docs   # open http://loc
 
 | File | What it does |
 |---|---|
-| `data/rubric.md`, `data/defects.csv` | Labeling rules and the 945 labeled examples |
+| `data/rubric.md`, `data/defects.csv` | Labeling rules and the 1,467 labeled examples |
 | `src/common.py` | Loading splits and metrics (macro-F1, critical recall, critical labeled minor) |
 | `src/baselines.py` | Prompting (zero/few-shot) and frozen embeddings + logistic regression |
 | `src/finetune.py` | Plain PyTorch training loop for full and LoRA fine-tuning, early stopping on validation |

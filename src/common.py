@@ -25,6 +25,9 @@ TEST_SETS = ["test_notes", "test_new", "holdout", "fresh"]
 # before any training on non-defects: it is the fair number for the demo.
 DEMO_TRAIN_SETS = TRAIN_SETS + ["train_v4"]
 DEMO_VAL_SETS = VAL_SETS + ["val_none"]
+# test_v5 and safety came later. train_v5 and val_v5 belong to a version that did not pass
+# its publish rule, so the live model does not use them: see reports/version5.md.
+DEMO_TEST_SETS = ["final", "test_v5", "safety"]
 # Hazards named in the "Critical" part of data/rubric.md, with inspector shorthand. If one is
 # mentioned and the model doesn't answer critical, a person checks. A trailing * matches endings.
 HAZARD_WORDS = ["needle*", "ndl*", "pin", "pins", "staple*", "blade*", "knife", "razor*", "glass", "shard*",

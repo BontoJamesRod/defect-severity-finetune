@@ -54,13 +54,17 @@ def predict(model, tokenizer, texts: list[str]) -> np.ndarray:
 
 
 def train(method: str, seed: int, lr: float, splits=TRAIN_SETS, shorthand: bool = SHORTHAND,
-          val_splits=VAL_SETS, labels=LABELS) -> dict:
+          val_splits=VAL_SETS, labels=LABELS, critical_weight: float = 1.0) -> dict:
+    """critical_weight > 1 makes a mistake on a critical defect cost more, and then critical
+    recall counts for half of the score that picks the epoch."""
     tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL)
     model = build(method, seed, labels)
     texts, y = load_split(*splits)
     val_texts, val_y = load_split(*val_splits)
     optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],
                                   lr=lr, weight_decay=0.01)
+    weight = torch.ones(len(labels))
+    weight[LABELS.index("critical")] = critical_weight
     rng = np.random.default_rng(seed)
     best = {"f1": -1.0}
     history = []
@@ -73,12 +77,13 @@ def train(method: str, seed: int, lr: float, splits=TRAIN_SETS, shorthand: bool 
             seen = [shorten(texts[i], rng) if shorthand and rng.random() < 0.5 else texts[i] for i in idx]
             batch = tokenizer(seen, padding=True, truncation=True,
                               max_length=MAX_LEN, return_tensors="pt")
-            out = model(**batch, labels=torch.tensor(y[idx]))
-            out.loss.backward()
+            loss = torch.nn.functional.cross_entropy(model(**batch).logits, torch.tensor(y[idx]), weight=weight)
+            loss.backward()
             optimizer.step()
             optimizer.zero_grad()
-            total_loss += out.loss.item() * len(idx)
-        val_f1 = metrics(val_y, predict(model, tokenizer, val_texts), len(labels))["macro_f1"]
+            total_loss += loss.item() * len(idx)
+        m = metrics(val_y, predict(model, tokenizer, val_texts), len(labels))
+        val_f1 = m["macro_f1"] if critical_weight == 1 else (m["macro_f1"] + m["critical_recall"]) / 2
         history.append((epoch, total_loss / len(texts), val_f1))
         if val_f1 > best["f1"]:
             best = {"f1": val_f1, "epoch": epoch, "state": copy.deepcopy(model.state_dict())}
